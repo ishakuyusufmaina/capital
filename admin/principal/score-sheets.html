@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<title>Score sheets</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f4f6fb;--surface:#fff;--text:#1c2433;--muted:#667085;--border:#e1e6ef;--primary:#3f51b5;--primary-hover:#34429a;--primary-soft:#e8ebfa;--danger:#c62828;--danger-soft:#fdecea;--shadow:0 6px 20px rgba(16,24,40,.12)}
+  @media(prefers-color-scheme:dark){:root{--bg:#12151c;--surface:#1b2030;--text:#e8ecf5;--muted:#9aa4b8;--border:#2c3347;--primary:#6577e6;--primary-hover:#7a8aee;--primary-soft:#262d4d;--danger:#ef6b6b;--danger-soft:#3a2024;--shadow:0 6px 20px rgba(0,0,0,.5)}}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4}
+  .page{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+  .header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .header h1{font-size:1.5rem;margin:0;flex:1}
+  .home{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--primary);background:var(--surface);border:1px solid var(--border);text-decoration:none}
+  .pill{font-size:.8rem;padding:4px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-weight:600;text-transform:capitalize}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .search{position:relative;flex:1}.search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+  input{width:100%;padding:10px 12px 10px 36px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px}
+  input:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .count{color:var(--muted);font-size:.9rem;white-space:nowrap}
+  .notice{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-size:.95rem}
+  .notice.error{background:var(--danger-soft);color:var(--danger)}.notice.info{background:var(--primary-soft)}
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);font-weight:700}
+  .name{font-weight:600;overflow-wrap:anywhere}.uname{color:var(--muted);font-size:.85rem}
+  .subj{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border)}
+  .sname{font-weight:600;font-size:.9rem;margin-right:4px}
+  .chip{padding:5px 12px;border-radius:999px;border:1px solid var(--border);font-size:.88rem;color:var(--primary);text-decoration:none;background:var(--surface)}
+  .chip:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+  .none{color:var(--muted);font-size:.9rem;padding-top:6px;border-top:1px solid var(--border)}
+  .none.err{color:var(--danger)}
+  .empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);border:1px dashed var(--border);border-radius:12px}
+  .skeleton{height:90px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(90deg,var(--surface),var(--primary-soft),var(--surface));background-size:200% 100%;animation:sh 1.3s infinite}
+  @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <a class="home" href="admin.html" aria-label="Back to admin"><i class="fas fa-home"></i></a>
+    <h1>Score sheets</h1>
+    <span class="pill" id="session" hidden></span>
+  </div>
+  <div id="notice" class="notice" hidden></div>
+  <div class="toolbar" id="toolbar" hidden>
+    <div class="search"><i class="fas fa-search"></i><input id="search" type="search" placeholder="Search teacher, subject or class" aria-label="Search"></div>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <ul class="list" id="list"><li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li></ul>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+// ===================== SETTINGS =====================
+const schoolId = "capital";
+const ROLE_CODE = "hosec";               // same role as promotion.html; role.resource.section = sections they run
+const SHEET_PAGE = "score-sheet.html";   // the score sheet page (same folder)
+const terms = ["first term", "second term", "third term"];
+const firebaseConfig = {
+  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+  authDomain: "school-in-the-box.firebaseapp.com",
+  projectId: "school-in-the-box",
+  storageBucket: "school-in-the-box.firebasestorage.app",
+  messagingSenderId: "596350496353",
+  appId: "1:596350496353:web:84c66c351700ddf0824420",
+  measurementId: "G-3MGCDH4FRF"
+};
+// ====================================================
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? "").trim().toLowerCase();
+const collate = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+
+function friendly(err, what) {
+  const c = String(err?.code || "");
+  if (!navigator.onLine || c.includes("unavailable") || c.includes("network")) return `Could not ${what}. Please check your internet connection and try again.`;
+  if (c.includes("permission-denied")) return `You do not have permission to ${what}. Please contact the administrator.`;
+  if (c.includes("unauthenticated")) return "Your session has expired. Please sign in again.";
+  return `Could not ${what}. Please try again, and contact the administrator if it keeps happening.`;
+}
+function notice(text, type) { const n = $("notice"); n.textContent = text; n.className = "notice " + type; n.hidden = false; }
+function fatal(text) { $("list").innerHTML = ""; notice(text, "error"); throw new Error(text); }
+
+// ---- who is this? (same role check as promotion.html)
+const user = await new Promise(res => onAuthStateChanged(auth, res));
+if (!user) { location.href = "../signin.html"; throw new Error("Not signed in"); }
+const myId = user.email.replace(/@.*/, "");
+
+let staffSnap, sectionSnap, sessionsSnap;
+try {
+  [staffSnap, sectionSnap, sessionsSnap] = await Promise.all([
+    getDoc(doc(db, schoolId, "db", "staff", myId)),
+    getDoc(doc(db, schoolId, "section")),
+    getDoc(doc(db, schoolId, "sessions"))
+  ]);
+} catch (err) {
+  console.error("Failed to load score sheet index data:", err);
+  fatal(friendly(err, "load your data"));
+}
+if (!staffSnap.exists()) fatal("Your staff record was not found.");
+const mine = (staffSnap.data().roles || []).filter(r => r.code === ROLE_CODE).map(r => r.resource?.section).filter(Boolean);
+if (!mine.length) fatal("Your account has no head-of-section role, so there are no score sheets to show.");
+
+const sections = sectionSnap.exists() ? sectionSnap.data() : {};
+const mySections = mine.filter(k => sections[k]);
+if (!mySections.length) fatal("Your section could not be found. Please contact the administrator.");
+
+const sessions = (sessionsSnap.exists() ? sessionsSnap.data().sessions : []).slice().sort((a, b) => b.no - a.no);
+if (sessions[0]) { $("session").textContent = `${sessions[0].year}, ${terms[Number(sessions[0].term)]}`; $("session").hidden = false; }
+
+// ---- teachers of my sections, and the classes of my sections
+const myClasses = new Set();
+const teachers = new Map();   // id -> {id, name}
+mySections.forEach(sk => {
+  (sections[sk].classes ?? []).forEach(c => myClasses.add(norm(c)));
+  (sections[sk].teachers ?? []).forEach(t => { if (t?.id && !teachers.has(String(t.id))) teachers.set(String(t.id), { id: String(t.id), name: t.name || String(t.id) }); });
+});
+
+// ---- each teacher's load: capital/db/teachersV2/{id}.load = { subject: [classes] }
+const model = await Promise.all([...teachers.values()].map(async t => {
+  try {
+    const snap = await getDoc(doc(db, schoolId, "db", "teachersV2", t.id));
+    const load = snap.exists() ? (snap.data().load ?? {}) : {};
+    const sheets = Object.entries(load)
+      .filter(([, v]) => Array.isArray(v))
+      .map(([subject, v]) => ({ subject, classes: v.filter(c => myClasses.has(norm(c))).sort(collate) }))
+      .filter(s => s.classes.length)
+      .sort((a, b) => collate(a.subject, b.subject));
+    return { ...t, sheets, missing: !snap.exists(), failed: false };
+  } catch (err) {
+    console.error(`Failed to load teacher record "${t.id}":`, err);
+    return { ...t, sheets: [], missing: false, failed: true };
+  }
+}));
+model.sort((a, b) => collate(a.name, b.name));
+const failedCount = model.filter(t => t.failed).length;
+if (failedCount) notice(`${failedCount} teacher record${failedCount > 1 ? "s" : ""} could not be loaded. Check your connection and reload.`, "error");
+
+// ---- render
+function link(t, subject, cls) {
+  const a = document.createElement("a");
+  a.className = "chip"; a.textContent = cls;
+  a.href = `${SHEET_PAGE}?` + new URLSearchParams({ teacher: t.id, subject, class: cls });
+  a.setAttribute("aria-label", `Open ${subject} score sheet for ${cls}, ${t.name}`);
+  return a;
+}
+function card(t, sheets) {
+  const li = document.createElement("li"); li.className = "card";
+  const top = document.createElement("div"); top.className = "top";
+  const av = document.createElement("div"); av.className = "avatar";
+  av.textContent = t.name.trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? "").join("").toUpperCase() || "?";
+  const info = document.createElement("div");
+  const nm = document.createElement("div"); nm.className = "name"; nm.textContent = t.name;
+  const un = document.createElement("div"); un.className = "uname"; un.textContent = "@" + t.id;
+  info.append(nm, un); top.append(av, info); li.append(top);
+  if (!sheets.length) {
+    const n = document.createElement("div"); n.className = "none" + (t.failed ? " err" : "");
+    n.textContent = t.failed ? "Could not load this teacher's record." : t.missing ? "No account record found." : "No subjects assigned in your section.";
+    li.append(n);
+  }
+  sheets.forEach(s => {
+    const row = document.createElement("div"); row.className = "subj";
+    const sn = document.createElement("span"); sn.className = "sname"; sn.textContent = s.subject;
+    row.append(sn, ...s.classes.map(c => link(t, s.subject, c)));
+    li.append(row);
+  });
+  return li;
+}
+function render() {
+  const q = norm($("search").value);
+  const list = $("list"); list.innerHTML = "";
+  let nTeachers = 0, nSheets = 0;
+  model.forEach(t => {
+    const tMatch = !q || norm(t.name).includes(q) || norm(t.id).includes(q);
+    const sheets = tMatch ? t.sheets : t.sheets
+      .map(s => ({ subject: s.subject, classes: norm(s.subject).includes(q) ? s.classes : s.classes.filter(c => norm(c).includes(q)) }))
+      .filter(s => s.classes.length);
+    if (!tMatch && !sheets.length) return;
+    nTeachers++; nSheets += sheets.reduce((n, s) => n + s.classes.length, 0);
+    list.append(card(t, sheets));
+  });
+  if (!nTeachers) {
+    const li = document.createElement("li"); li.className = "empty";
+    li.textContent = model.length ? "Nothing matches your search." : "No teachers in your sections yet.";
+    list.append(li);
+  }
+  $("count").textContent = `${nTeachers} teacher${nTeachers === 1 ? "" : "s"} · ${nSheets} sheet${nSheets === 1 ? "" : "s"}`;
+}
+$("toolbar").hidden = false;
+$("search").oninput = render;
+render();
+</script>
+</body>
+</html>

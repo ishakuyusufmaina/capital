@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<title>Score sheet</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f4f6fb;--surface:#fff;--text:#1c2433;--muted:#667085;--border:#e1e6ef;--primary:#3f51b5;--primary-hover:#34429a;--primary-soft:#e8ebfa;--danger:#c62828;--danger-soft:#fdecea;--success:#1b7f4b;--warn:#9a5b00;--warn-soft:#fff1d6;--shadow:0 6px 20px rgba(16,24,40,.12)}
+  @media(prefers-color-scheme:dark){:root{--bg:#12151c;--surface:#1b2030;--text:#e8ecf5;--muted:#9aa4b8;--border:#2c3347;--primary:#6577e6;--primary-hover:#7a8aee;--primary-soft:#262d4d;--danger:#ef6b6b;--danger-soft:#3a2024;--success:#4cc38a;--warn:#f0b860;--warn-soft:#382c14;--shadow:0 6px 20px rgba(0,0,0,.5)}}
+  *{box-sizing:border-box}[hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4}
+  .page{max-width:1000px;margin:0 auto;padding:16px 16px 110px}
+  .header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .header h1{font-size:1.5rem;margin:0;flex:1}
+  .back{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--primary);background:var(--surface);border:1px solid var(--border);text-decoration:none}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .pill{font-size:.85rem;padding:4px 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-weight:600}
+  .pill.t{text-transform:capitalize}
+  .status{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  .status label{flex:1;font-weight:500}.status small{display:block;color:var(--muted);font-weight:400}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--primary)}
+  .notice{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-size:.95rem}
+  .notice.error{background:var(--danger-soft);color:var(--danger)}.notice.info{background:var(--primary-soft)}.notice.warn{background:var(--warn-soft);color:var(--warn)}
+  .wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:560px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;font-size:.92rem;white-space:nowrap}
+  th{background:var(--primary-soft);color:var(--primary);font-weight:600;position:sticky;top:0}
+  th small{display:block;font-weight:400;opacity:.8}
+  td.nm{font-weight:500;position:sticky;left:0;background:var(--surface);min-width:150px;white-space:normal}
+  tr.changed td{background:var(--warn-soft)}tr.changed td.nm{background:var(--warn-soft)}
+  td.num,th.num{text-align:center}
+  td.tot{font-weight:700;text-align:center}
+  .sc{width:58px;padding:7px 4px;text-align:center;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px}
+  .sc.bad{border-color:var(--danger);background:var(--danger-soft)}
+  .sc:disabled{opacity:.6}
+  .sc:focus-visible,.btn:focus-visible,.back:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.95rem;font-weight:500;cursor:pointer}
+  .btn:disabled{opacity:.5;cursor:not-allowed}.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+  .empty{text-align:center;color:var(--muted);padding:40px 16px}
+  .skeleton{height:200px;border-radius:12px;border:1px solid var(--border);background:linear-gradient(90deg,var(--surface),var(--primary-soft),var(--surface));background-size:200% 100%;animation:sh 1.3s infinite}
+  @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(16,24,40,.08);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+  .savebar div{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:10px}.savebar span{flex:1;font-weight:500}
+  dialog{border:none;border-radius:16px;padding:22px;width:calc(100% - 32px);max-width:420px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(10,14,24,.55)}dialog h2{margin:0 0 6px;font-size:1.2rem}dialog p{margin:0 0 14px;color:var(--muted)}
+  .acts{display:flex;justify-content:flex-end;gap:10px}
+  .toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100;display:grid;gap:8px;width:min(420px,calc(100% - 24px));pointer-events:none}
+  .toast{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);pointer-events:auto}
+  .toast.success i{color:var(--success)}.toast.error{border-color:var(--danger)}.toast.error i{color:var(--danger)}.toast.info i{color:var(--primary)}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <a class="back" href="score-sheets.html" aria-label="Back to score sheets"><i class="fas fa-arrow-left"></i></a>
+    <h1>Score sheet</h1>
+  </div>
+  <div id="notice" class="notice" hidden></div>
+  <div class="meta" id="meta" hidden></div>
+  <div class="status" id="status" hidden>
+    <label for="active">Sheet is open for entry<small>Untick to lock this sheet for every student. Applied when you save.</small></label>
+    <input type="checkbox" id="active">
+  </div>
+  <div id="body"><div class="skeleton"></div></div>
+</div>
+
+<div class="savebar" id="savebar" hidden>
+  <div><span id="saveInfo"></span><button type="button" id="discard" class="btn">Discard</button><button type="button" id="save" class="btn primary">Save</button></div>
+</div>
+<dialog id="dlg"><h2 id="dT"></h2><p id="dB"></p><div class="acts"><button type="button" id="dNo" class="btn">Cancel</button><button type="button" id="dYes" class="btn danger">Discard</button></div></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+import { getFirestore, doc, getDoc, runTransaction, FieldPath } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+// ===================== SETTINGS =====================
+const schoolId = "capital";
+const ROLE_CODE = "hosec";    // same role as promotion.html / score-sheets.html
+const terms = ["first term", "second term", "third term"];
+// Used when a section has no scoreSheetConfig. exam is separate from assessments.
+const DEFAULT_CONFIG = { total: 100, exam: 70, assessments: [{ name: "1st CA", subtotal: 10 }, { name: "2nd CA", subtotal: 10 }, { name: "3rd CA", subtotal: 10 }] };
+const firebaseConfig = {
+  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+  authDomain: "school-in-the-box.firebaseapp.com",
+  projectId: "school-in-the-box",
+  storageBucket: "school-in-the-box.firebasestorage.app",
+  messagingSenderId: "596350496353",
+  appId: "1:596350496353:web:84c66c351700ddf0824420",
+  measurementId: "G-3MGCDH4FRF"
+};
+// ====================================================
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? "").trim().toLowerCase();
+const key = t => String(t ?? "").replaceAll(" ", "").replaceAll("/", "").replaceAll(",", "").trim();
+
+function friendly(err, what) {
+  const c = String(err?.code || "");
+  if (c === "roster-missing" || c.includes("not-found")) return `Could not ${what}: the class list for this session no longer exists. Open the class in Students first.`;
+  if (!navigator.onLine || c.includes("unavailable") || c.includes("network")) return `Could not ${what}. Please check your internet connection and try again.`;
+  if (c.includes("permission-denied")) return `You do not have permission to ${what}. Please contact the administrator.`;
+  if (c.includes("unauthenticated")) return "Your session has expired. Please sign in again.";
+  if (c.includes("resource-exhausted") || c.includes("aborted")) return "The system is busy right now. Please wait a moment and try again.";
+  return `Could not ${what}. Please try again, and contact the administrator if it keeps happening.`;
+}
+function toast(text, type = "success") {
+  const icons = { success: "fa-circle-check", error: "fa-circle-exclamation", info: "fa-circle-info" };
+  const el = document.createElement("div"); el.className = "toast " + type;
+  el.setAttribute("role", type === "error" ? "alert" : "status");
+  const i = document.createElement("i"); i.className = "fas " + icons[type];
+  const s = document.createElement("span"); s.textContent = text;
+  el.append(i, s); $("toasts").append(el);
+  setTimeout(() => el.remove(), type === "error" ? 6000 : 3500);
+}
+function notice(text, type) { const n = $("notice"); n.textContent = text; n.className = "notice " + type; n.hidden = false; }
+function fatal(text) { $("body").innerHTML = ""; notice(text, "error"); throw new Error(text); }
+function confirmDialog(title, body) {
+  return new Promise(res => {
+    const d = $("dlg"); $("dT").textContent = title; $("dB").textContent = body; let ok = false;
+    $("dYes").onclick = () => { ok = true; d.close(); }; $("dNo").onclick = () => d.close();
+    d.onclose = () => res(ok); d.showModal();
+  });
+}
+
+// ---- which sheet?  score-sheet.html?teacher=ID&subject=Maths&class=JSS 1A
+const params = new URLSearchParams(location.search);
+const teacherId = params.get("teacher") || "", subj = (params.get("subject") || "").trim(), cls = (params.get("class") || "").trim();
+if (!subj || !cls) fatal("No score sheet selected. Open this page from the score sheets list.");
+
+// ---- access: signed in, has the role, and the class is in one of their sections
+const user = await new Promise(res => onAuthStateChanged(auth, res));
+if (!user) { location.href = "../signin.html"; throw new Error("Not signed in"); }
+const myId = user.email.replace(/@.*/, "");
+let staffSnap, sectionSnap, sessionsSnap;
+try {
+  [staffSnap, sectionSnap, sessionsSnap] = await Promise.all([
+    getDoc(doc(db, schoolId, "db", "staff", myId)), getDoc(doc(db, schoolId, "section")), getDoc(doc(db, schoolId, "sessions"))
+  ]);
+} catch (err) { console.error("Failed to load score sheet data:", err); fatal(friendly(err, "load the score sheet")); }
+if (!staffSnap.exists()) fatal("Your staff record was not found.");
+const mine = (staffSnap.data().roles || []).filter(r => r.code === ROLE_CODE).map(r => r.resource?.section).filter(Boolean);
+const sections = sectionSnap.exists() ? sectionSnap.data() : {};
+const sk = mine.find(k => (sections[k]?.classes ?? []).some(c => norm(c) === norm(cls)));
+if (!sk) fatal("You do not have access to this class's score sheet.");
+const section = sections[sk];
+const teacherName = (section.teachers ?? []).find(t => String(t?.id) === teacherId)?.name || teacherId;
+
+const sessions = (sessionsSnap.exists() ? sessionsSnap.data().sessions : []).slice().sort((a, b) => b.no - a.no);
+const ses = sessions[0];
+if (!ses) fatal("No active session was found.");
+const termIndex = Number(ses.term);
+const sesLabel = `${ses.year}, ${terms[termIndex]}`;
+
+// ---- score sheet config (tolerates the old layout where "exam" was listed among the assessments)
+const cfg = section.scoreSheetConfig ?? DEFAULT_CONFIG;
+const asms = (cfg.assessments ?? []).filter(a => norm(a.name) !== "exam").map(a => ({ k: norm(a.name), label: a.name, max: Number(a.subtotal) || 0 }));
+const examMax = Number(cfg.exam ?? (cfg.assessments ?? []).find(a => norm(a.name) === "exam")?.subtotal) || 0;
+const cols = [...asms, { k: "exam", label: "Exam", max: examMax }];
+const subjK = key(subj);
+
+// ---- header
+$("meta").hidden = false;
+[[sesLabel, "pill t"], [cls, "pill"], [subj, "pill"], [teacherName, "pill"]].forEach(([t, c]) => { const s = document.createElement("span"); s.className = c; s.textContent = t; $("meta").append(s); });
+
+// ---- load the class list of the active session
+const rosterRef = doc(db, schoolId, key(sesLabel), key(cls), "students");
+let roster;
+try { const snap = await getDoc(rosterRef); roster = snap.exists() ? snap.data() : null; }
+catch (err) { console.error(`Failed to load class list (${rosterRef.path}):`, err); fatal(friendly(err, `load the students of ${cls}`)); }
+if (!roster) {
+  console.warn("No class list document at", rosterRef.path);
+  fatal(`There is no student list for ${cls} in ${sesLabel} yet. Open ${cls} under Students once to create it, then come back.`);
+}
+
+const entries = Object.entries(roster).filter(([, v]) => v && typeof v === "object");
+const skipped = entries.filter(([, v]) => !v.name).length;
+if (skipped) { console.warn(`${skipped} entries skipped (no name):`, rosterRef.path); notice(`${skipped} entr${skipped === 1 ? "y was" : "ies were"} skipped because they have no name.`, "warn"); }
+const rows = entries.filter(([, v]) => v.name).map(([k, v]) => {
+  const src = v.subjects?.[subjK]?.[termIndex];
+  const term = { ...(src && typeof src === "object" ? src : {}) };
+  cols.forEach(c => { term[c.k] = String(term[c.k] ?? "-").trim() || "-"; });
+  term.subject = subj;
+  return { k, id: v.id, name: String(v.name), term, orig: JSON.stringify(term) };
+}).sort((a, b) => a.name.trim().localeCompare(b.name.trim()));
+
+// ---- table
+const num = v => (/^\d+(\.\d+)?$/.test(v) ? Number(v) : 0);
+const total = r => cols.reduce((n, c) => n + num(r.term[c.k]), 0);
+const isDirty = r => JSON.stringify(r.term) !== r.orig;
+
+function updateBar() {
+  const n = rows.filter(isDirty).length;
+  $("savebar").hidden = n === 0;
+  $("saveInfo").textContent = n === 1 ? "1 student with unsaved changes" : `${n} students with unsaved changes`;
+}
+function buildRow(r, i) {
+  const tr = document.createElement("tr");
+  const cell = (txt, cls2) => { const td = document.createElement("td"); if (cls2) td.className = cls2; td.textContent = txt; tr.append(td); return td; };
+  cell(i + 1, "num"); cell(r.id ?? "—"); cell(r.name.toUpperCase(), "nm");
+  const tot = document.createElement("td"); tot.className = "tot";
+  cols.forEach((c, ci) => {
+    const td = document.createElement("td"); td.className = "num";
+    const inp = document.createElement("input");
+    inp.className = "sc"; inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "off"; inp.value = r.term[c.k]; inp.dataset.c = ci;
+    inp.setAttribute("aria-label", `${c.label} for ${r.name}`);
+    inp.onfocus = () => inp.select();
+    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); (tr.nextElementSibling?.querySelector(`input[data-c="${ci}"]`) ?? inp).focus(); } };
+    inp.onchange = () => {
+      let v = inp.value.trim(); if (v === "") v = "-";
+      if (v !== "-" && (!/^\d+$/.test(v) || Number(v) > c.max)) {
+        inp.value = r.term[c.k]; inp.classList.add("bad"); setTimeout(() => inp.classList.remove("bad"), 1500);
+        toast(`${c.label}: enter a whole number from 0 to ${c.max}, or "-" for none.`, "error");
+        return;
+      }
+      if (v !== "-") v = String(Number(v));
+      r.term[c.k] = v; inp.value = v;
+      tot.textContent = total(r); tr.classList.toggle("changed", isDirty(r)); updateBar();
+    };
+    td.append(inp); tr.append(td);
+  });
+  tot.textContent = total(r); tr.append(tot);
+  tr.classList.toggle("changed", isDirty(r));
+  tr._r = r;
+  return tr;
+}
+const body = $("body"); body.innerHTML = "";
+if (!rows.length) { const d = document.createElement("div"); d.className = "empty"; d.textContent = `No students found in ${cls} for ${sesLabel}.`; body.append(d); }
+else {
+  const wrap = document.createElement("div"); wrap.className = "wrap";
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  [["SN", "num"], ["ID", ""], ["Name", ""]].forEach(([t, c]) => { const th = document.createElement("th"); th.textContent = t; if (c) th.className = c; head.append(th); });
+  cols.forEach(c => { const th = document.createElement("th"); th.className = "num"; th.innerHTML = ""; th.append(c.label); const s = document.createElement("small"); s.textContent = `(${c.max})`; th.append(s); head.append(th); });
+  const tt = document.createElement("th"); tt.className = "num"; tt.append("Total"); const ts = document.createElement("small"); ts.textContent = `(${cols.reduce((n, c) => n + c.max, 0)})`; tt.append(ts); head.append(tt);
+  const tb = table.createTBody(); rows.forEach((r, i) => tb.append(buildRow(r, i)));
+  wrap.append(table); body.append(wrap);
+}
+
+// ---- open / locked (stored per student as subjects[subject][term].inactive)
+function syncActive() {
+  const act = rows.filter(r => !r.term.inactive).length;
+  $("active").checked = act === rows.length; $("active").indeterminate = act > 0 && act < rows.length;
+  document.querySelectorAll("#body tbody tr").forEach(tr => tr.classList.toggle("changed", isDirty(tr._r)));
+  updateBar();
+}
+if (rows.length) {
+  $("status").hidden = false; syncActive();
+  $("active").onchange = () => {
+    const open = $("active").checked;
+    rows.forEach(r => { if (open) delete r.term.inactive; else r.term.inactive = true; });
+    syncActive();
+  };
+}
+
+// ---- save: only the changed students, and only this subject. Other subjects, other terms'
+// scores and other teachers' saves are read fresh inside the transaction and left alone.
+$("save").onclick = async () => {
+  const dirty = rows.filter(isDirty);
+  if (!dirty.length) return toast("No changes to save.", "info");
+  $("save").disabled = $("discard").disabled = true; $("save").textContent = "Saving…";
+  try {
+    let missing = 0;
+    await runTransaction(db, async tx => {
+      missing = 0;
+      const snap = await tx.get(rosterRef);
+      if (!snap.exists()) throw Object.assign(new Error("Class list missing"), { code: "roster-missing" });
+      const fresh = snap.data(), args = [];
+      dirty.forEach(r => {
+        if (!fresh[r.k]) { missing++; return; }
+        const cur = fresh[r.k].subjects?.[subjK];
+        const arr = Array.isArray(cur) ? cur.map(x => x ?? {}) : [];
+        while (arr.length < 3) arr.push({});
+        arr[termIndex] = r.term;
+        args.push(new FieldPath(r.k, "subjects", subjK), arr);
+      });
+      if (args.length) tx.update(rosterRef, ...args);
+    });
+    dirty.forEach(r => { r.orig = JSON.stringify(r.term); });
+    document.querySelectorAll("#body tbody tr").forEach(tr => tr.classList.toggle("changed", isDirty(tr._r)));
+    toast(missing ? `Saved. ${missing} student${missing > 1 ? "s were" : " was"} no longer in the class list and skipped.` : "Scores saved.", missing ? "info" : "success");
+  } catch (err) {
+    console.error(`Failed to save scores (${subj}, ${cls}, ${sesLabel}):`, err);
+    toast(friendly(err, "save the scores") + " Your entries are still on this page.", "error");
+  } finally {
+    $("save").disabled = $("discard").disabled = false; $("save").textContent = "Save"; updateBar();
+  }
+};
+$("discard").onclick = async () => { if (await confirmDialog("Discard changes?", "Everything you entered since the last save will be lost.")) location.reload(); };
+addEventListener("beforeunload", e => { if (rows.some(isDirty)) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>
