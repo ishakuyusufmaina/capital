@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resumption Dates</title>
+<style>
+  :root {
+    --primary: #3f51b5;
+    --primary-deep: #303f9f;
+    --primary-ink: #1a237e;
+    --green: #4caf50;
+    --green-dark: #388e3c;
+    --red: #d32f2f;
+    --mint: #80cbc4;
+    --bg: #f4f6f9;
+    --text: #333;
+    --card: #fff;
+    --muted: #6b7280;
+    --line: rgba(63, 81, 181, .12);
+    --tint: rgba(63, 81, 181, .09);
+    --shadow: 0 1px 2px rgba(26, 35, 126, .06), 0 8px 24px rgba(26, 35, 126, .08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: radial-gradient(900px 340px at 85% -80px, rgba(63, 81, 181, .12), transparent 70%), var(--bg);
+    color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 18px clamp(16px, 4vw, 40px); color: #fff;
+    background: linear-gradient(120deg, var(--primary-ink) 0%, var(--primary-deep) 45%, var(--primary) 100%);
+    box-shadow: 0 6px 24px rgba(26, 35, 126, .28);
+  }
+  header strong { font-size: 1.1rem; margin-right: auto; }
+  header a {
+    color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem;
+    padding: 8px 16px; border: 1px solid rgba(255,255,255,.5); border-radius: 999px;
+  }
+  header a:hover { background: rgba(255,255,255,.18); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 40px) 56px; }
+  h1 { font-size: 1.7rem; color: var(--primary); margin-bottom: 6px; }
+  .sub { color: var(--muted); font-size: .95rem; margin-bottom: 24px; line-height: 1.5; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 24px; margin-bottom: 20px;
+  }
+  label { display: block; font-weight: 600; font-size: .9rem; color: var(--primary-deep); margin-bottom: 8px; }
+  select, input[type="date"] {
+    width: 100%; padding: 12px 14px; font-size: 1rem; font-family: inherit;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+  }
+  select:focus, input:focus { outline: 3px solid var(--mint); outline-offset: 1px; }
+
+  .term { padding: 16px 0; border-top: 1px solid var(--line); }
+  .term:first-of-type { border-top: none; padding-top: 4px; }
+  .term-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .term-head span { font-weight: 700; color: var(--primary-deep); text-transform: capitalize; }
+  .preview { font-size: .85rem; color: var(--muted); }
+  .preview.set { color: var(--green-dark); font-weight: 600; }
+  .clear { background: none; border: none; color: var(--red); font-size: .82rem; cursor: pointer; padding: 0; margin-top: 6px; box-shadow: none; font-weight: 600; }
+  .clear:hover { text-decoration: underline; background: none; }
+
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+  button.primary {
+    padding: 12px 26px; background: var(--green); color: #fff; border: none; border-radius: 8px;
+    font-weight: bold; font-size: 1rem; cursor: pointer; font-family: inherit;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, .3); transition: background .3s ease, transform .15s ease;
+  }
+  button.primary:hover { background: var(--green-dark); }
+  button.primary:active { transform: scale(.98); }
+  button.primary:disabled { opacity: .6; cursor: default; }
+  #status { font-size: .92rem; font-weight: 600; }
+  #status.ok { color: var(--green-dark); }
+  #status.err { color: var(--red); }
+  .hidden { display: none; }
+
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121212; --text: #f0f0f0; --card: #1c1d2b; --muted: #9aa0b4; --line: rgba(255,255,255,.1); --tint: rgba(128,203,196,.12); }
+    body { background: radial-gradient(900px 340px at 85% -80px, rgba(63,81,181,.28), transparent 70%), #121212; }
+    h1 { color: #9fa8da; }
+    label, .term-head span { color: #c5cae9; }
+    .preview.set, #status.ok { color: #81c784; }
+    input[type="date"] { color-scheme: dark; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <strong>Maiduguri Capital School</strong>
+    <a href="index.html">&larr; Back to home</a>
+  </header>
+
+  <main>
+    <h1>Resumption Dates</h1>
+    <p class="sub">Set the resumption date for each term of a session. The date you set for a term is the one printed on the report cards of that term. A term left empty shows "TO BE ANNOUNCED".</p>
+
+    <div class="panel">
+      <label for="sessionSelect">Session</label>
+      <select id="sessionSelect"><option value="">Loading sessions…</option></select>
+    </div>
+
+    <div class="panel hidden" id="termsPanel">
+      <div id="terms"></div>
+      <div class="actions">
+        <button class="primary" id="saveBtn">Save dates</button>
+        <span id="status" role="status"></span>
+      </div>
+    </div>
+  </main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+    authDomain: "school-in-the-box.firebaseapp.com",
+    projectId: "school-in-the-box",
+    storageBucket: "school-in-the-box.firebasestorage.app",
+    messagingSenderId: "596350496353",
+    appId: "1:596350496353:web:84c66c351700ddf0824420",
+    measurementId: "G-3MGCDH4FRF"
+  };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const schoolId = "capital";
+  const terms = ["first term", "second term", "third term"];
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  const sessionSelect = document.getElementById("sessionSelect");
+  const termsPanel = document.getElementById("termsPanel");
+  const termsBox = document.getElementById("terms");
+  const saveBtn = document.getElementById("saveBtn");
+  const statusEl = document.getElementById("status");
+
+  let resumptions = {};
+
+  function resKey(year, term) {
+    return String(year).replaceAll(" ", "").replaceAll("/", "").replaceAll(",", "") + "_" + term;
+  }
+
+  function pretty(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return "Not set";
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    return `${days[d.getDay()]}, ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  }
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg || "";
+    statusEl.className = cls || "";
+  }
+
+  function renderTerms() {
+    const year = sessionSelect.value;
+    termsBox.innerHTML = "";
+    if (!year) { termsPanel.classList.add("hidden"); return; }
+    termsPanel.classList.remove("hidden");
+    setStatus("");
+    terms.forEach((name, i) => {
+      const val = resumptions[resKey(year, i)] || "";
+      const div = document.createElement("div");
+      div.className = "term";
+      div.innerHTML = `
+        <div class="term-head"><span>${name}</span><span class="preview ${val ? "set" : ""}" id="pv${i}">${pretty(val)}</span></div>
+        <input type="date" id="d${i}" value="${val}" aria-label="Resumption date for ${name}">
+        <button type="button" class="clear" data-i="${i}">Clear</button>`;
+      termsBox.appendChild(div);
+      const input = div.querySelector("input");
+      const pv = div.querySelector(".preview");
+      input.oninput = () => {
+        pv.textContent = pretty(input.value);
+        pv.classList.toggle("set", !!input.value);
+        setStatus("");
+      };
+      div.querySelector(".clear").onclick = () => { input.value = ""; input.oninput(); };
+    });
+  }
+
+  saveBtn.onclick = async () => {
+    const year = sessionSelect.value;
+    if (!year) return;
+    saveBtn.disabled = true;
+    setStatus("Saving…");
+    try {
+      const data = {};
+      terms.forEach((_, i) => {
+        const v = document.getElementById("d" + i).value;
+        data[resKey(year, i)] = v ? v : deleteField();
+      });
+      await setDoc(doc(db, schoolId, "resumption"), data, { merge: true });
+      terms.forEach((_, i) => {
+        const v = document.getElementById("d" + i).value;
+        if (v) resumptions[resKey(year, i)] = v; else delete resumptions[resKey(year, i)];
+      });
+      setStatus("Saved.", "ok");
+    } catch (e) {
+      console.error(e);
+      setStatus("Could not save: " + e.message, "err");
+    }
+    saveBtn.disabled = false;
+  };
+
+  sessionSelect.onchange = renderTerms;
+
+  async function init() {
+    const sessDoc = await getDoc(doc(db, schoolId, "sessions"));
+    sessionSelect.innerHTML = '<option value="">-select session-</option>';
+    if (sessDoc.exists()) {
+      const list = (sessDoc.data().sessions || []).slice().sort((a, b) => b.no - a.no);
+      const years = [...new Set(list.map(s => s.year))];
+      years.forEach((y, i) => {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        if (i === 0) opt.selected = true;
+        sessionSelect.appendChild(opt);
+      });
+    }
+    const rDoc = await getDoc(doc(db, schoolId, "resumption"));
+    resumptions = rDoc.exists() ? rDoc.data() : {};
+    renderTerms();
+  }
+
+  onAuthStateChanged(auth, user => {
+    if (!user) { window.location.href = "../../signin.html"; return; }
+    init().catch(e => { console.error(e); setStatus("Could not load data: " + e.message, "err"); });
+  });
+</script>
+</body>
+</html>

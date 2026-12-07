@@ -249,8 +249,38 @@ let sectionRef = doc(db, schoolId, "section");
     else await loadPositions();
   }
   
+  // ---- Resumption date (managed in resumption.html) ----
+  const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  let resumptionData = {};
+  function resKey(year, term){
+    return String(year).replaceAll(" ","").replaceAll("/","").replaceAll(",","") + "_" + term;
+  }
+  async function loadResumption(){
+    try {
+      const snap = await getDoc(doc(db, schoolId, "resumption"));
+      resumptionData = snap.exists() ? snap.data() : {};
+    } catch(e) {
+      console.error(e.message);
+      resumptionData = {};
+    }
+  }
+  // returns {day, month, year, html} for the selected session/term
+  function getResumption(){
+    const opt = sessionSelect.options[sessionSelect.selectedIndex];
+    const year = sessionSelect.value.split(",")[0].trim();
+    const term = opt.getAttribute("data-term");
+    const iso = resumptionData[resKey(year, term)];
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return {day: "", month: "", year: "", html: "TO BE ANNOUNCED"};
+    const day = Number(m[3]), month = MONTHS[Number(m[2]) - 1], yr = Number(m[1]);
+    const lastTwo = day % 100, last = day % 10;
+    const suf = (lastTwo >= 11 && lastTwo <= 13) ? "th" : (last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th");
+    return {day, month, year: yr, html: `${day}<sup>${suf}</sup> ${month}, ${yr}`};
+  }
+
   async function loadPositions(){
     container.innerHTML = "";
+    await loadResumption();
     await loadStudents();
     if (!students) return;
     //selected session index
@@ -288,7 +318,7 @@ let sectionRef = doc(db, schoolId, "section");
           if (faith=="Muslim") {
 			console.log("Is Muslim");
             if ("Islamic and Religious Studies/ Christian Religion Studies" == subjects[subj][termIndex].subject){
-				//subjects[subj][termIndex].inactive = true;
+				subjects[subj][termIndex].inactive = true;
 				console.log("Is IRS/CRS");
 				
 			}
@@ -378,7 +408,7 @@ let sectionRef = doc(db, schoolId, "section");
       </tr>
       <tr>    
       <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>7<sup>th</sup> SEPTEMBER, 2026</time></strong></td>
+      <td>RESUMPTION: <strong><time>${getResumption().html}</time></strong></td>
       </tr>
       <tr>
       <td>NO: IN CLASS: ${students.length}</td>      
@@ -405,7 +435,7 @@ let sectionRef = doc(db, schoolId, "section");
       std.result.position = std.position;
       std.result.predefinedAsms = predefinedAsms;
       std.result.predefinedExam = scoreSheetConfig.exam;
-      std.result.resumption = {day: 5, month: "JANUARY", year: 2026};
+      { const r = getResumption(); std.result.resumption = {day: r.day, month: r.month, year: r.year}; }
       let subjects = std.subjects??{};
       let subjKeys = Object.keys(subjects).sort();
       let stdReg = std.religion;
@@ -575,6 +605,7 @@ let sectionRef = doc(db, schoolId, "section");
   
     async function loadPositionsV0(){
     container.innerHTML = "";
+      await loadResumption();
       //document.getElementById("table-body").innerHTML = "";
       await loadStudentsV0();
     if (!students) return;
@@ -664,7 +695,7 @@ let sectionRef = doc(db, schoolId, "section");
       </tr>
       <tr>    
       <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>7<sup>th</sup> SEPTEMBER, 2026</time></strong></td>
+      <td>RESUMPTION: <strong><time>${getResumption().html}</time></strong></td>
       </tr>
       <tr>
       <td>NO: IN CLASS: ${students.length}</td>      
