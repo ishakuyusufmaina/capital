@@ -218,7 +218,15 @@ details ol li::before {
 
     const sectionDoc = await getDoc(doc(db, schoolId, "section"));
     if (!sectionDoc.exists()) return;
-    const sectionsData = sectionDoc.data();
+    const sectionsData = sectionDoc.exists() ? sectionDoc.data() : {};
+
+    // Candidates: every teacher in any of the head's sections (de-duplicated by id)
+    const candidates = {}; // id -> name
+    hosSections.forEach(sid => {
+      (sectionsData[sid]?.teachers ?? []).forEach(t => { candidates[t.id] = t.name; });
+    });
+    const candidateIds = Object.keys(candidates)
+      .sort((a, b) => String(candidates[a] ?? "").localeCompare(String(candidates[b] ?? "")));
 
     const states = []; // one per section: {sectionId, original, changes}
     const container = document.getElementById("sections");
@@ -229,10 +237,6 @@ details ol li::before {
       const classes = [...(sect.classes ?? [])].sort();
       const fmDoc = await getDoc(fmListRefOf(sectionId));
       const fmList = fmDoc.exists() ? fmDoc.data() : await seedFmList(sectionId, classes);
-
-      const candidates = {}; // id -> name, from this section's teacher list
-      (sect.teachers ?? []).forEach(t => candidates[t.id] = t.name);
-      const candidateIds = Object.keys(candidates).sort((a, b) => candidates[a].localeCompare(candidates[b]));
 
       const state = { sectionId, original: {}, changes: {} };
       classes.forEach(c => { if (fmList[c]) state.original[c] = fmList[c]; });
