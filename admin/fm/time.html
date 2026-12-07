@@ -123,14 +123,12 @@
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
     const sectionRef = doc(db, schoolId, "section");
-    const teachersRef = doc(db, schoolId, "teachers");
     var sections;
     var classData;
     var clas;
     onAuthStateChanged(auth, async user => {
       if (!user) return;
 
-      let teachersDoc = await getDoc(teachersRef);
       let sectionDoc = await getDoc(sectionRef);
 
       if (sectionDoc.exists()) {
@@ -138,8 +136,7 @@
       }
 
       let id = user.email.replace(/@.*/, "");
-      let teachers = teachersDoc.data();
-      let teacher = teachers[id];
+      let teacher = (await getDoc(doc(db, schoolId, "db", "teachersV2", id))).data();
       clas = teacher.role.fm[0];
       classLabel.textContent = clas;
       let section;

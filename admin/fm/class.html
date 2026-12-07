@@ -265,44 +265,31 @@
   let sectionRef = doc(db, schoolId, "section");
 let sectionDoc = await getDoc(sectionRef);
 var section;
-  /* if (sectionDoc.exists()){
-   let sections = sectionDoc.data();
-     
-   let keys = Object.keys(sections);
-   
-   keys.forEach(key=>{
-       let optG = document.createElement("optgroup");
-       optG.label = key;
-       let classes = sections[key].classes;
-       classes.forEach(clas=>optG.innerHTML +=`<option>${clas}</option>`);
-       classSelect.append(optG);
-   });
-
- }*/
   
   
  onAuthStateChanged(auth, async user=>{ 
        if (!user) return;
        let id = user.email.replace(/@.*/, "");
-      let teachers = (await getDoc(doc(db, schoolId, "teachers"))).data()
-       let teacher = teachers[id];
-       if (sectionDoc.exists()){
-           let sections = sectionDoc.data();
-           let classes = teacher.role.fm;
-         
-           classes.forEach(clas=>{
-             classSelect.innerHTML +=`<option>${clas}</option>`
-             classSelect.addEventListener("change", _=>{
-               for (const key in sections){
-               if (!sections[key].classes.includes(classSelect.value)) continue;
-               section = key;
-               console.log(section);
-               }
-             })
-           });
-               
-       }
-       
+       // Teacher lookup now uses teachersV2 (same as the head-of-section page)
+       let teacher = (await getDoc(doc(db, schoolId, "db", "teachersV2", id))).data();
+       if (!teacher || !sectionDoc.exists()) return;
+       let sections = sectionDoc.data();
+       // role.fm: list of classes (an object keyed by class is also tolerated)
+       let fm = teacher.role?.fm ?? [];
+       let classes = Array.isArray(fm) ? fm : Object.keys(fm);
+       classes.forEach(clas=>{
+         let opt = document.createElement("option");
+         opt.textContent = clas;
+         classSelect.append(opt);
+       });
+       // one listener: resolve the section that contains the selected class
+       classSelect.addEventListener("change", _=>{
+         for (const key in sections){
+           if (!(sections[key].classes ?? []).includes(classSelect.value)) continue;
+           section = key;
+           console.log(section);
+         }
+       });
    })
   
 
