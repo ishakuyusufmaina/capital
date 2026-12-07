@@ -470,7 +470,6 @@ const schoolId= "capital";
     sess.innerHTML = sessions[0].year + ", " +terms[sessions[0].term]
         }
   
-  let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
     
 
 
@@ -601,8 +600,8 @@ const adminFunctions = [
     code.textContent = c;
     
     let id = user.email.replace(/@.*/, "");
-    let teachers = teachersDoc.data();
-    let teacher = teachers[id];
+    let teacherDoc = await getDoc(doc(db, schoolId, "db", "teachersV2", id));
+    let teacher = teacherDoc.data();
  //   alert(teacher.adminFunctions);
     teacher.role ??={fm:[], hod: {classes: []} };
    //alert(teacher.role.fm.length);
