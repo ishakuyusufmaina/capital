@@ -1,163 +1,321 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Select Table</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Teacher - Section Allocation</title>
   <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f5fb; --surface: #ffffff; --surface-2: #f7f8fd; --text: #1d2340; --muted: #6b7194;
+      --border: #e3e7f3; --border-strong: #c3c9e0; --primary: #3f51b5; --primary-hover: #2f3d93;
+      --primary-soft: #eef0fb; --ring: #dfe3f8; --success: #1b7f4b; --danger: #c62f45; --warn: #9a5b00;
+      --shadow: 0 1px 2px rgba(29, 35, 64, .05), 0 8px 24px rgba(29, 35, 64, .06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c; --surface: #1b2030; --surface-2: #20263a; --text: #e8ecf5; --muted: #9aa4b8;
+        --border: #2c3347; --border-strong: #46506c; --primary: #6577e6; --primary-hover: #7a8aee;
+        --primary-soft: #262d4d; --ring: #313a66; --success: #4cc38a; --danger: #ef6b6b; --warn: #f0b860;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.45;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
-    th, td {
-      border: 1px solid #ccc;
-      padding: 8px;
-      text-align: left;
-    }
-    th {
-      background-color: #f0f0f0;
-    }
-    select {
-      width: 100%;
-      padding: 4px;
-    }
-  
-    button {
-      margin-top: 1.5rem;
-      width: 100%;
-      padding: 0.7rem;
-      background-color: #3f51b5;
-      color: #fff;
-      border: none;
-      border-radius: 5px;
-      font-size: 1rem;
-      cursor: pointer;
-    }
+    .page { max-width: 760px; margin: 0 auto; padding: 28px 16px 120px; }
+    :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
-    button:hover {
-      background-color: #0056b3;
+    h1 { margin: 0 0 4px; font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
+    .lede { margin: 0 0 28px; color: var(--muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      overflow: hidden;
     }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
+    .card-head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; text-transform: capitalize; }
+    .count { color: var(--muted); font-weight: 500; font-size: 0.95rem; white-space: nowrap; }
+    .count b { color: var(--primary); font-weight: 700; }
+
+    .search { padding: 0 20px 14px; }
+    .search input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 14px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .search input::placeholder { color: var(--muted); }
+    .search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--ring); background: var(--surface); }
+
+    .list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; border-top: 1px solid var(--border); }
+    .list li + li { border-top: 1px solid var(--border); }
+    .row { display: flex; align-items: center; gap: 14px; padding: 11px 20px; cursor: pointer; }
+    .row:hover { background: var(--surface-2); }
+    .row.on { background: var(--primary-soft); }
+    .row.on:hover { background: var(--primary-soft); }
+    .avatar {
+      flex: none; width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+      background: hsl(var(--h) 60% 92%); color: hsl(var(--h) 50% 30%);
+    }
+    @media (prefers-color-scheme: dark) {
+      .avatar { background: hsl(var(--h) 35% 24%); color: hsl(var(--h) 70% 82%); }
+    }
+    .tname { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+    .chk {
+      appearance: none; -webkit-appearance: none; flex: none; margin: 0;
+      width: 24px; height: 24px; border-radius: 8px;
+      border: 2px solid var(--border-strong); background: var(--surface);
+      cursor: pointer; transition: background .12s, border-color .12s;
+    }
+    .chk:checked {
+      background-color: var(--primary); border-color: var(--primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+      background-size: 15px; background-position: center; background-repeat: no-repeat;
+    }
+    .none { padding: 26px 20px; text-align: center; color: var(--muted); }
+
+    .savebar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+    .savebar-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    #status { flex: 1; font-weight: 500; color: var(--muted); }
+    #status.dirty { color: var(--warn); }
+    #status.ok { color: var(--success); }
+    #status.err { color: var(--danger); }
+    #save {
+      flex: none; min-height: 46px; padding: 0 28px;
+      font: inherit; font-weight: 600; color: #fff;
+      background: var(--primary); border: none; border-radius: 12px; cursor: pointer;
+    }
+    #save:hover { background: var(--primary-hover); }
+    #save:disabled { opacity: .6; cursor: default; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <h1>Teacher - Section Allocation</h1>
-  <table id="students-table">
-    <thead>
-      <tr>
-        <th>Section</th>
-        <th>Teacher</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-  <button id="save">Save</button>
-     <script type="module">
+  <div class="page">
+    <h1>Teacher – Section Allocation</h1>
+    <p class="lede">Choose who teaches in each of your sections, then save.</p>
+    <div id="sections"></div>
+  </div>
+
+  <div class="savebar">
+    <div class="savebar-inner">
+      <span id="status" role="status">No changes</span>
+      <button id="save" type="button">Save</button>
+    </div>
+  </div>
+
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-analytics.js";
-  import {getFirestore, doc, setDoc, getDoc} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
-  import {getAuth, signOut, onAuthStateChanged, createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
-     // import {getDatabase, set, ref, onValue, child, get } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-database.js";
- const firebaseConfig = {
-  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
-  authDomain: "school-in-the-box.firebaseapp.com",
-  projectId: "school-in-the-box",
-  storageBucket: "school-in-the-box.firebasestorage.app",
-  messagingSenderId: "596350496353",
-  appId: "1:596350496353:web:84c66c351700ddf0824420",
-  measurementId: "G-3MGCDH4FRF"
-};
-  
-  
-  const schoolId = "capital";
-      const app = initializeApp(firebaseConfig);
-      const analytics = getAnalytics(app);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-analytics.js";
+    import {getFirestore, doc, setDoc, getDoc} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+    import {getAuth, signOut, onAuthStateChanged, createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+      authDomain: "school-in-the-box.firebaseapp.com",
+      projectId: "school-in-the-box",
+      storageBucket: "school-in-the-box.firebasestorage.app",
+      messagingSenderId: "596350496353",
+      appId: "1:596350496353:web:84c66c351700ddf0824420",
+      measurementId: "G-3MGCDH4FRF"
+    };
+
+    const schoolId = "capital";
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
     let teachersRef = doc(db, schoolId, "teachers");
-  let teachersDoc = await getDoc(teachersRef);
-  let sectionRef = doc(db, schoolId, "section");
-  let sectionDoc = await getDoc(sectionRef);
- let sections = sectionDoc.exists()? sectionDoc.data() : {};
-  var classOptions = [];
-     
-  let user = await new Promise(async resolve=> onAuthStateChanged(auth, user=> resolve(user)));
-  let id = user.email.replace(/@.*/, "");
-  let teachers = teachersDoc.exists()? teachersDoc.data() : {};
-  const teacher = teachers[id];
+    let teachersDoc = await getDoc(teachersRef);
+    let sectionRef = doc(db, schoolId, "section");
+    let sectionDoc = await getDoc(sectionRef);
+    let sections = sectionDoc.exists() ? sectionDoc.data() : {};
 
+    let user = await new Promise(async resolve => onAuthStateChanged(auth, user => resolve(user)));
+    let id = user.email.replace(/@.*/, "");
+    let teachers = teachersDoc.exists() ? teachersDoc.data() : {};
+    const teacher = teachers[id];
 
-  let sectKeys = teacher.role.hos.sections; //JSON.parse(localStorage.getItem("sections"));
-  
-  function presentModel(model) {
-      renderTable();
+    let sectKeys = teacher.role.hos.sections;
+
+    const container = document.getElementById("sections");
+    const statusEl = document.getElementById("status");
+    const saveBtn = document.getElementById("save");
+
+    function setStatus(text, kind = "") {
+      statusEl.textContent = text;
+      statusEl.className = kind;
     }
 
-  presentModel();
-    function renderTable() {
-      const tbody = document.querySelector('#students-table tbody');
-      tbody.innerHTML = '';
-     
-      Object.keys(sections).forEach((sectK, index) => {
+    function hue(name) {
+      let h = 0;
+      for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      return h;
+    }
+
+    function initials(name) {
+      return String(name).trim().split(/\s+/).slice(0, 2).map(w => w[0] ?? "").join("").toUpperCase() || "?";
+    }
+
+    const sortedKeys = Object.keys(teachers).sort((a, b) => teachers[a].name.localeCompare(teachers[b].name));
+
+    renderCards();
+
+    function renderCards() {
+      container.innerHTML = "";
+      let shown = 0;
+
+      Object.keys(sections).forEach(sectK => {
         if (!sectKeys.includes(sectK)) return;
-        const tr = document.createElement('tr');
-        sections[sectK].teachers ??=[];
-        //teacher.role.hod ??={};
-      //  teacher.role.hod.classes ??=[];
-        const nameTd = document.createElement('td');
-        nameTd.textContent = sectK;
+        shown++;
+        sections[sectK].teachers ??= [];
 
-        const classTd = document.createElement('td');
-        const select = document.createElement('select');
-        select.multiple = true;
-        let lastAddedTeacher;
-        Object.keys(teachers).sort((a, b)=>{
-          //if (sections[sectK].teachers.includes(a)) return -1;
-          //else if (sections[sectK].teachers.includes(b)) return 1;
-         // else 
-          return teachers[a].name.localeCompare(teachers[b].name);
-          
-        }).forEach(key => {
-          let teacher = teachers[key];
-          let option = document.createElement('option');
-          option.value = key;
-          option.textContent = teacher.name;
-         // console.log(JSON.stringify(sections[sectK].teachers));
-          //console.log(teacher.name,  key);
-          if (sections[sectK].teachers.map(t=>t.id).includes(key)) {
-            option.selected = true;
-            if (lastAddedTeacher){
-              lastAddedTeacher.insertAdjacentElement("afterend", option);
-            }
-            else select.prepend(option);
-            lastAddedTeacher = option;
-          }
-          else select.appendChild(option);
+        const selected = new Set(sections[sectK].teachers.map(t => t.id));
+
+        const card = document.createElement("section");
+        card.className = "card";
+
+        const head = document.createElement("div");
+        head.className = "card-head";
+        const title = document.createElement("h2");
+        title.textContent = sectK;
+        const count = document.createElement("span");
+        count.className = "count";
+        head.append(title, count);
+
+        const searchWrap = document.createElement("div");
+        searchWrap.className = "search";
+        const search = document.createElement("input");
+        search.type = "search";
+        search.placeholder = "Search teachers";
+        search.setAttribute("aria-label", "Search teachers in " + sectK);
+        searchWrap.append(search);
+
+        const ul = document.createElement("ul");
+        ul.className = "list";
+
+        const none = document.createElement("div");
+        none.className = "none";
+        none.textContent = "No teachers match your search.";
+        none.hidden = true;
+
+        function updateCount() {
+          count.innerHTML = "";
+          const b = document.createElement("b");
+          b.textContent = selected.size;
+          count.append(b, " selected");
+        }
+        updateCount();
+
+        // selected teachers first, then the rest; each group sorted by name
+        const ordered = [
+          ...sortedKeys.filter(k => selected.has(k)),
+          ...sortedKeys.filter(k => !selected.has(k))
+        ];
+
+        const rows = ordered.map(key => {
+          const t = teachers[key];
+          const li = document.createElement("li");
+          const label = document.createElement("label");
+          label.className = "row" + (selected.has(key) ? " on" : "");
+
+          const avatar = document.createElement("span");
+          avatar.className = "avatar";
+          avatar.style.setProperty("--h", hue(t.name));
+          avatar.textContent = initials(t.name);
+
+          const name = document.createElement("span");
+          name.className = "tname";
+          name.textContent = t.name;
+
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.className = "chk";
+          box.checked = selected.has(key);
+          box.setAttribute("aria-label", t.name);
+          box.addEventListener("change", () => {
+            if (box.checked) selected.add(key);
+            else selected.delete(key);
+            label.classList.toggle("on", box.checked);
+            sections[sectK].teachers = sortedKeys
+              .filter(k => selected.has(k))
+              .map(k => ({ id: k, name: teachers[k].name }));
+            updateCount();
+            setStatus("Unsaved changes", "dirty");
+          });
+
+          label.append(avatar, name, box);
+          li.append(label);
+          ul.append(li);
+          return { li, name: String(t.name).toLowerCase() };
         });
 
-        select.addEventListener('change', (e) => {
-         let selectedTeachers = Array.from(select.selectedOptions).map(opt =>({id: opt.value, name: teachers[opt.value].name}));
-         // selectedTeachers.forEach(t=>console.log(JSON.stringify(t)));
-         sections[sectK].teachers = Array.from(new Set(selectedTeachers));
+        search.addEventListener("input", () => {
+          const q = search.value.trim().toLowerCase();
+          let visible = 0;
+          rows.forEach(r => {
+            const match = !q || r.name.includes(q);
+            r.li.hidden = !match;
+            if (match) visible++;
+          });
+          none.hidden = visible > 0;
         });
 
-        classTd.appendChild(select);
-
-        tr.appendChild(nameTd);
-        tr.appendChild(classTd);
-        tbody.appendChild(tr);
+        card.append(head, searchWrap, ul, none);
+        container.append(card);
       });
+
+      if (!shown) {
+        const empty = document.createElement("div");
+        empty.className = "card none";
+        empty.textContent = "You are not head of any section.";
+        container.append(empty);
+        saveBtn.disabled = true;
+      }
     }
-  
-  save.onclick = async _ =>{
-    await setDoc(sectionRef, sections, {merge: true});
-    alert("saved!");
-  }
+
+    saveBtn.onclick = async _ => {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving…";
+      try {
+        await setDoc(sectionRef, sections, { merge: true });
+        setStatus("Saved", "ok");
+      } catch (e) {
+        setStatus("Save failed: " + (e.code || e.message), "err");
+      }
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save";
+    };
+
+    window.addEventListener("beforeunload", e => {
+      if (statusEl.classList.contains("dirty")) { e.preventDefault(); e.returnValue = ""; }
+    });
   </script>
 </body>
 </html>
