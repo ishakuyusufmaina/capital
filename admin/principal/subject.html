@@ -3,67 +3,175 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <title>Subject</title>
   <style>
+    :root {
+      --ink: #1d2340;
+      --muted: #6b7194;
+      --bg: #f3f5fb;
+      --surface: #ffffff;
+      --line: #e3e7f3;
+      --brand: #3f51b5;
+      --brand-dark: #2f3d93;
+      --brand-tint: #eef0fb;
+      --danger: #c62f45;
+    }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      background-color: #f4f7fa;
-      font-family: Arial, sans-serif;
-      padding: 20px;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Figtree", "Segoe UI", Arial, sans-serif;
+      line-height: 1.5;
     }
-    .wrap { max-width: 800px; margin: auto; }
-    a { color: #4a90e2; }
-    .back { font-size: 1.2rem; }
+    .page { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; }
+    .icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      color: var(--brand);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      text-decoration: none;
+    }
+    .icon-btn:hover { background: var(--brand-tint); }
+    :focus-visible { outline: 3px solid #9aa6ec; outline-offset: 2px; }
+
+    .hero { display: flex; align-items: center; gap: 16px; margin: 24px 0 24px; }
+    .hero h1 { margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+    .hero .sub { margin: 4px 0 0; color: var(--muted); }
+    .mono {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .mono.big { width: 64px; height: 64px; border-radius: 16px; font-size: 1.9rem; }
+
+    h2 { margin: 0; padding: 14px 16px; font-size: 1rem; font-weight: 700; border-bottom: 1px solid var(--line); }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list li + li { border-top: 1px solid var(--line); }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      color: inherit;
+      text-decoration: none;
+    }
+    a.row:hover { background: #f7f8fd; }
+    .row .body { flex: 1; min-width: 0; }
+    .row .name { display: block; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .row .chev { color: #b3b9d3; font-size: 0.85rem; }
+    a.row:hover .chev { color: var(--brand); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      padding: 2px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--brand-dark);
+      background: var(--brand-tint);
+      border-radius: 999px;
+    }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+
+    .edit { padding: 16px; }
+    .edit label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+    .rename { display: flex; gap: 10px; }
     input {
-      padding: 8px;
-      border: 1px solid #333;
-      border-radius: 5px;
-      font-size: 1rem;
+      width: 100%;
+      min-height: 46px;
+      padding: 0 14px;
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
     }
-    .manage { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 10px; }
-    .manage input { flex: 1; min-width: 180px; }
+    input:hover { border-color: #c9cfe6; }
+    input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px #dfe3f8; }
     button {
-      padding: 0.7rem 1.2rem;
-      background-color: #3f51b5;
+      flex: none;
+      min-height: 46px;
+      padding: 0 22px;
+      font: inherit;
+      font-weight: 600;
       color: #fff;
+      background: var(--brand);
       border: none;
-      border-radius: 5px;
-      font-size: 1rem;
+      border-radius: 10px;
       cursor: pointer;
     }
-    button:hover { background-color: #5c6bc0; }
-    button.delete { background-color: #dc3545; }
-    button.delete:hover { background-color: #c82333; }
+    button:hover { background: var(--brand-dark); }
+    button.delete { color: var(--danger); background: #fff; border: 1px solid #efc3ca; }
+    button.delete:hover { background: #fdf0f2; }
     button:disabled { opacity: 0.6; cursor: default; }
-    .table-container { overflow-x: auto; margin: 20px auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 400px; }
-    th, td { padding: 10px; border: 1px solid #333; text-align: left; }
-    #msg { color: #555; }
-    #status { color: #c82333; min-height: 1.2em; }
+    #status { min-height: 1.5em; margin: 10px 0 0; color: var(--danger); font-weight: 500; }
+    .remove-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .remove-row p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    #msg.error { color: var(--danger); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <a class="back" href="subjects.html"><i class="fas fa-arrow-left"></i></a>
-    <h1 id="title">Subject</h1>
+  <div class="page">
+    <a class="icon-btn" href="subjects.html" aria-label="Back to subjects"><i class="fas fa-arrow-left"></i></a>
 
-    <div class="manage" id="manage" hidden>
-      <input id="nameIn" placeholder="Subject name">
-      <button id="renameBtn" type="button">Rename</button>
-      <button id="removeBtn" type="button" class="delete">Remove</button>
+    <div class="hero">
+      <span class="mono big" id="heroMono"></span>
+      <div>
+        <h1 id="title">Subject</h1>
+        <p class="sub" id="msg">Loading..</p>
+      </div>
     </div>
-    <p id="status"></p>
 
-    <p id="msg">Loading..</p>
-    <div class="table-container" id="tableBox" hidden>
-      <table>
-        <thead>
-          <tr><th>Teacher</th><th>Classes</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
+    <section class="panel" id="tableBox" hidden>
+      <h2>Teachers</h2>
+      <ul class="list" id="rows"></ul>
+    </section>
+
+    <section class="panel" id="manage" hidden>
+      <h2>Edit subject</h2>
+      <div class="edit">
+        <form id="renameForm">
+          <label for="nameIn">Subject name</label>
+          <div class="rename">
+            <input id="nameIn" autocomplete="off">
+            <button id="renameBtn" type="submit">Rename</button>
+          </div>
+        </form>
+        <p id="status" role="status"></p>
+        <div class="remove-row">
+          <p>Removing a subject also clears it from teachers' loads.</p>
+          <button id="removeBtn" type="button" class="delete">Remove</button>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script type="module">
@@ -90,21 +198,38 @@
     const rows = document.getElementById("rows");
     const tableBox = document.getElementById("tableBox");
     const manage = document.getElementById("manage");
+    const renameForm = document.getElementById("renameForm");
     const nameIn = document.getElementById("nameIn");
     const renameBtn = document.getElementById("renameBtn");
     const removeBtn = document.getElementById("removeBtn");
     const status = document.getElementById("status");
+    const heroMono = document.getElementById("heroMono");
+
+    function monogram(el, name) {
+      let h = 0;
+      for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      el.textContent = name.trim().charAt(0).toUpperCase();
+      el.style.background = `hsl(${h} 60% 92%)`;
+      el.style.color = `hsl(${h} 50% 30%)`;
+    }
+
+    function fail(text) {
+      msg.textContent = text;
+      msg.classList.add("error");
+    }
 
     const params = new URLSearchParams(window.location.search);
     const subject = params.get("subject");
     const sectionParam = params.get("section");
 
     if (!subject) {
-      msg.textContent = "No subject specified.";
+      heroMono.hidden = true;
+      fail("No subject specified.");
       throw new Error("No subject");
     }
     document.getElementById("title").textContent = subject;
     document.title = subject;
+    monogram(heroMono, subject);
 
     const user = await new Promise(resolve => onAuthStateChanged(auth, resolve));
     if (!user) {
@@ -124,7 +249,7 @@
       const headId = user.email.replace(/@.*/, "");
       const headSections = teachers[headId]?.role?.hos?.sections;
       if (!headSections || !headSections.length) {
-        msg.textContent = "You are not a head of any section.";
+        fail("You are not a head of any section.");
         throw new Error("Not HOS");
       }
 
@@ -132,7 +257,7 @@
       const keys = headSections.includes(sectionParam) ? [sectionParam] : headSections;
       scope = keys.filter(k => sections[k]?.subjects?.includes(subject));
       if (!scope.length) {
-        msg.textContent = "This subject was not found in your section(s).";
+        fail("This subject was not found in your section(s).");
         throw new Error("Subject not found");
       }
 
@@ -150,27 +275,51 @@
 
       nameIn.value = subject;
       manage.hidden = false;
+      tableBox.hidden = false;
+
+      const where = scope.map(k => k.toUpperCase()).join(", ");
+      msg.textContent = `${list.length} ${list.length === 1 ? "teacher" : "teachers"} in ${where}`;
 
       if (!list.length) {
-        msg.textContent = "No teacher is assigned to this subject yet.";
-      } else {
-        msg.textContent = list.length + (list.length === 1 ? " teacher" : " teachers");
-        list.forEach(item => {
-          const row = document.createElement("tr");
-          const nameCell = document.createElement("td");
-          const link = document.createElement("a");
-          link.href = "teacher.html?username=" + encodeURIComponent(item.username);
-          link.textContent = item.name;
-          nameCell.append(link);
-          const classCell = document.createElement("td");
-          classCell.textContent = item.classes.join(", ");
-          row.append(nameCell, classCell);
-          rows.append(row);
-        });
-        tableBox.hidden = false;
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = "No teacher is assigned to this subject yet.";
+        rows.append(li);
       }
+      list.forEach(item => {
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = "row";
+        link.href = "teacher.html?username=" + encodeURIComponent(item.username);
+
+        const mono = document.createElement("span");
+        mono.className = "mono";
+        monogram(mono, item.name);
+
+        const body = document.createElement("span");
+        body.className = "body";
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = item.name;
+        const chips = document.createElement("span");
+        chips.className = "chips";
+        item.classes.forEach(c => {
+          const chip = document.createElement("span");
+          chip.className = "chip";
+          chip.textContent = c;
+          chips.append(chip);
+        });
+        body.append(name, chips);
+
+        const chev = document.createElement("i");
+        chev.className = "fas fa-chevron-right chev";
+
+        link.append(mono, body, chev);
+        li.append(link);
+        rows.append(li);
+      });
     } catch (e) {
-      if (msg.textContent === "Loading..") msg.textContent = "Failed to load: " + e.message;
+      if (msg.textContent === "Loading..") fail("Failed to load: " + e.message);
       throw e;
     }
 
@@ -185,7 +334,8 @@
       removeBtn.disabled = busy;
     }
 
-    renameBtn.onclick = async () => {
+    renameForm.onsubmit = async e => {
+      e.preventDefault();
       const next = nameIn.value.trim();
       status.textContent = "";
       if (!next || next === subject) return;
@@ -223,8 +373,8 @@
         const p = new URLSearchParams({ subject: next });
         if (sectionParam) p.set("section", sectionParam);
         window.location.replace("subject.html?" + p);
-      } catch (e) {
-        status.textContent = "Rename failed: " + e.message;
+      } catch (err) {
+        status.textContent = "Rename failed: " + err.message;
         renameBtn.textContent = "Rename";
         setBusy(false);
       }
@@ -258,8 +408,8 @@
 
         await batch.commit();
         window.location.replace("subjects.html");
-      } catch (e) {
-        status.textContent = "Remove failed: " + e.message;
+      } catch (err) {
+        status.textContent = "Remove failed: " + err.message;
         removeBtn.textContent = "Remove";
         setBusy(false);
       }
