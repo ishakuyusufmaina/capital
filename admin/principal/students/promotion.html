@@ -35,6 +35,11 @@ button.demo{margin-left:auto;display:inline-flex;align-items:center;gap:8px;colo
 #demoVid{width:100%;max-height:70vh;border-radius:10px;background:#000;display:block}
 .box.wide{max-width:760px}
 .box a{color:var(--primary)}
+.modes{display:flex;margin-bottom:14px}
+.modes button.ghost{margin:0;padding:.55rem 1.1rem;font-size:.92rem}
+.modes button.ghost:first-child{border-radius:8px 0 0 8px}
+.modes button.ghost:last-child{border-radius:0 8px 8px 0;border-left:0}
+.modes button.ghost.on,.modes button.ghost.on:hover{background:var(--primary);border-color:var(--primary);color:#fff}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:.93rem}
@@ -70,15 +75,17 @@ input[type=checkbox]{width:19px;height:19px;accent-color:var(--primary)}
 
   <div id="notice" class="notice" hidden></div>
 
+  <div class="modes" role="group" aria-label="Mode"><button type="button" class="ghost on" id="modeFwd">Promote</button><button type="button" class="ghost" id="modeUndo">Undo promotion</button></div>
+
   <section class="card setup">
     <div class="col">
-      <b>Promote from</b>
+      <b id="lblFrom">Promote from</b>
       <div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="fromSession">Loading…</span></div>
       <select id="fromClass" aria-label="Current class"><option value="">-select class-</option></select>
     </div>
     <div class="arrow"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
     <div class="col">
-      <b>Promote to</b>
+      <b id="lblTo">Promote to</b>
       <div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="toSession">Loading…</span></div>
       <select id="toClass" aria-label="Next class"><option value="">-select next class-</option></select>
       <small id="hint"></small>
@@ -105,7 +112,7 @@ input[type=checkbox]{width:19px;height:19px;accent-color:var(--primary)}
 <div id="modal"><div class="box" role="dialog" aria-modal="true">
   <h2>Confirm promotion</h2>
   <p id="mText"></p>
-  <p>Students you leave unticked stay in their current class. Last term's records are not changed.</p>
+  <p id="mNote">Students you leave unticked stay in their current class. Last term's records are not changed.</p>
   <div class="acts"><button class="ghost" id="mNo">Cancel</button><button id="mYes">Promote</button></div>
 </div></div>
 <div id="demoModal"><div class="box wide" role="dialog" aria-modal="true" aria-labelledby="demoTitle">
@@ -118,7 +125,7 @@ input[type=checkbox]{width:19px;height:19px;accent-color:var(--primary)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-import { getFirestore, writeBatch, getDocs, collection, query, where, doc, getDoc, runTransaction, deleteField } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+import { getFirestore, writeBatch, getDocs, collection, query, where, doc, getDoc, runTransaction, deleteField, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
 
 // ===================== CAPITAL SETTINGS =====================
@@ -127,6 +134,7 @@ const schoolId = "capital";
 const ROLE_CODE = "hosec";          // staff role allowed to promote; role.resource.section = the section they run
 const DEMO_VIDEO = "promotion-demo.mp4";  // video file next to this page
 const WRITE_SECTION = true;         // also store the new class's section on the student record
+const HISTORY_COLLECTION = "promotionHistory";  // undo history: capital/db/promotionHistory/{runId}/students/{studentId}
 // Classes the "+1" rule cannot work out (last class of a section, names without numbers).
 // Write the left side with or without spaces, any case. Example: { "Primary 6": "JSS 1" }
 const NEXT_CLASS_RAW = {
@@ -159,14 +167,29 @@ const pic = url => (!url || !url.length) ? NO_PIC : url.replace("/upload/", "/up
 const NEXT_CLASS = Object.fromEntries(Object.entries(NEXT_CLASS_RAW).map(([a, b]) => [key(a).toLowerCase(), b]));
 function toast(msg, bad) {
   const t = $("toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
-  setTimeout(() => t.style.display = "none", 3500);
+  setTimeout(() => t.style.display = "none", bad ? 7000 : 3500);
 }
 const notes = [];
 function addNote(msg) { notes.push(msg); $("notice").hidden = false; $("notice").textContent = notes.join(" "); }
+// Turn a Firestore/network error into a message a school user can understand. The real error goes to the console.
+function friendly(err, what) {
+  const c = String(err?.code || "");
+  if (!navigator.onLine || c.includes("unavailable") || c.includes("network")) return `Could not ${what}. Please check your internet connection and try again.`;
+  if (c.includes("permission-denied")) return `You do not have permission to ${what}. Please contact the administrator.`;
+  if (c.includes("unauthenticated")) return "Your session has expired. Please sign in again.";
+  if (c.includes("resource-exhausted")) return "The system is busy right now. Please wait a moment and try again.";
+  return `Could not ${what}. Please try again, and contact the administrator if it keeps happening.`;
+}
 
 // ---- sessions: source = earlier years, target = first term of the active year
-const sDoc = await getDoc(doc(db, schoolId, "sessions"));
-const all = (sDoc.exists() ? sDoc.data().sessions : []).slice().sort((a, b) => b.no - a.no);
+let all = [];
+try {
+  const sDoc = await getDoc(doc(db, schoolId, "sessions"));
+  all = (sDoc.exists() ? sDoc.data().sessions : []).slice().sort((a, b) => b.no - a.no);
+} catch (err) {
+  console.error("Failed to load sessions:", err);
+  addNote(friendly(err, "load the school sessions"));
+}
 const active = all[0];
 const target = termList && active && all.find(s => yr(s) === yr(active) && Number(s.term) === 0);
 const last = target ? all[all.indexOf(target) + 1] : null;
@@ -180,7 +203,13 @@ if (termList && !lastOk) addNote("There is no earlier session to promote student
 const canRun = !!termList && !!target && lastOk;
 
 // ---- classes (names are trimmed so stray spaces never create a second "class")
-const rawSections = (await getDoc(doc(db, schoolId, "section"))).data() || {};
+let rawSections = {};
+try {
+  rawSections = (await getDoc(doc(db, schoolId, "section"))).data() || {};
+} catch (err) {
+  console.error("Failed to load classes/sections:", err);
+  addNote(friendly(err, "load the class list"));
+}
 const sections = {};
 for (const [name, s] of Object.entries(rawSections)) {
   sections[name] = {...s, classes: (Array.isArray(s?.classes) ? s.classes : []).map(c => String(c).trim()).filter(Boolean)};
@@ -202,7 +231,13 @@ fill($("toClass"));
 onAuthStateChanged(auth, async user => {
   if (!user) return addNote("Sign in to promote students.");
   const id = user.email.replace(/@.*/, "");
-  const staff = (await getDoc(doc(db, schoolId, "db", "staff", id))).data();
+  let staff;
+  try {
+    staff = (await getDoc(doc(db, schoolId, "db", "staff", id))).data();
+  } catch (err) {
+    console.error("Failed to load staff record:", err);
+    return addNote(friendly(err, "check your staff account"));
+  }
   if (!staff) return addNote("Your staff record was not found.");
   const mine = (staff.roles || []).filter(r => r.code === ROLE_CODE).map(r => r.resource?.section).filter(Boolean);
   if (!mine.length) addNote("Your account has no head-of-section role, so no classes are available.");
@@ -220,30 +255,58 @@ function suggest(cls) {
 }
 
 // ---- load students of the chosen class
-let students = new Map(), selected = new Set(), runId = 0;
+let students = new Map(), selected = new Set(), runId = 0, mode = "fwd", undoWarned = false;
 async function load() {
   const run = ++runId;
   students = new Map(); selected = new Set(); render();
   const cls = $("fromClass").value, ses = last;
   if (!cls || !ses || !canRun) return;
-  const next = suggest(cls);
-  $("toClass").value = next;
-  $("hint").textContent = next ? "" : "No automatic match. Pick the next class (or the one this class moves into).";
+  if (mode === "fwd") {
+    const next = suggest(cls);
+    $("toClass").value = next;
+    $("hint").textContent = next ? "" : "No automatic match. Pick the next class (or the one this class moves into).";
+  }
   $("count").textContent = "Loading students…";
-  const snap = await getDoc(doc(db, schoolId, key(label(ses)), key(cls), "students"));
-  const list = Object.values(snap.exists() ? snap.data() : {}).filter(s => s && s.name);
-  const ids = list.map(s => s.id).filter(Boolean), cur = {};
-  for (let i = 0; i < ids.length; i += 30) {
-    const q = await getDocs(query(collection(db, schoolId, "db", "students"), where("id", "in", ids.slice(i, i + 30))));
-    q.forEach(d => cur[d.data().id] = d.data().class || "");
+  let list, cur = {}, promo = {}, rawCount = 0, exists = false;
+  const path = `${schoolId}/${key(label(ses))}/${key(cls)}/students`;
+  try {
+    const snap = await getDoc(doc(db, schoolId, key(label(ses)), key(cls), "students"));
+    exists = snap.exists();
+    const rawEntries = Object.values(exists ? snap.data() : {});
+    rawCount = rawEntries.length;
+    list = rawEntries.filter(s => s && s.name);
+    const ids = list.map(s => s.id).filter(Boolean);
+    for (let i = 0; i < ids.length; i += 30) {
+      const q = await getDocs(query(collection(db, schoolId, "db", "students"), where("id", "in", ids.slice(i, i + 30))));
+      q.forEach(d => { cur[d.data().id] = d.data().class || ""; promo[d.data().id] = d.data().lastPromoted || ""; });
+    }
+  } catch (err) {
+    console.error(`Failed to load students for class "${cls}" (${label(ses)}):`, err);
+    if (run !== runId) return;
+    students = new Map(); selected = new Set(); render();
+    $("count").textContent = friendly(err, `load students for ${cls}`);
+    toast(friendly(err, "load students"), true);
+    return;
   }
   if (run !== runId) return;
+  $("count").textContent = "";   // clear "Loading students…" so render() can show the real result
+  if (!list.length) {
+    console.warn(`No students loaded for "${cls}". Path: ${path} | document exists: ${exists} | raw entries: ${rawCount} | entries with a name: 0`);
+    if (!exists) toast(`No student list found for ${cls} in ${label(ses)}.`, true);
+  } else if (rawCount > list.length) {
+    console.warn(`${rawCount - list.length} entr${rawCount - list.length === 1 ? "y" : "ies"} skipped in "${cls}" because they have no name. Path: ${path}`);
+  }
   list.forEach((s, i) => {
     let st = "ready", note = "Ready";
     if (!s.id) { st = "bad"; note = "No ID yet"; }
     else if (!(s.id in cur)) { st = "bad"; note = "Not in records"; }
+    else if (mode === "undo") {
+      if (key(cur[s.id]).toLowerCase() === key(cls).toLowerCase()) { st = "done"; note = "Not promoted"; }
+      else if (promo[s.id] !== label(target)) { st = "bad"; note = "Moved another way"; }
+      else note = "Promoted to " + cur[s.id].toUpperCase();
+    }
     else if (key(cur[s.id]).toLowerCase() !== key(cls).toLowerCase()) { st = "done"; note = "Now in " + cur[s.id].toUpperCase(); }
-    students.set(s.id || "n" + i, {...s, st, note});
+    students.set(s.id || "n" + i, {...s, st, note, now: cur[s.id]});
   });
   render();
 }
@@ -259,10 +322,12 @@ function render() {
   if (rows.length) {
     const ready = rows.filter(r => r[1].st === "ready").length;
     $("count").textContent = `${selected.size} selected · ${ready} ready · ${rows.length} in class`;
-  } else if (!$("count").textContent.startsWith("Loading")) $("count").textContent = $("fromClass").value ? "No students found for this class and session." : "Choose a class to see its students.";
-  const to = $("toClass").value;
-  $("promoteBtn").disabled = !selected.size || !to || !canRun;
-  $("promoteTxt").textContent = selected.size ? `Promote ${selected.size} ${selected.size === 1 ? "student" : "students"}${to ? " to " + to : ""}` : "Promote students";
+  } else if (!$("count").textContent.startsWith("Loading")) $("count").textContent = $("fromClass").value ? `No students found for ${$("fromClass").value} in ${last ? label(last) : "the previous session"}.` : "Choose a class to see its students.";
+  const to = $("toClass").value, undo = mode === "undo", n = selected.size;
+  $("promoteBtn").disabled = !n || (!undo && !to) || !canRun;
+  $("promoteTxt").textContent = undo
+    ? (n ? `Undo promotion for ${n} ${n === 1 ? "student" : "students"}` : "Undo promotion")
+    : (n ? `Promote ${n} ${n === 1 ? "student" : "students"}${to ? " to " + to : ""}` : "Promote students");
 }
 
 $("rows").onchange = e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? selected.add(id) : selected.delete(id); render(); };
@@ -274,6 +339,16 @@ $("toClass").onchange = render;
 // ---- promote
 $("promoteBtn").onclick = () => {
   const from = $("fromClass").value, to = $("toClass").value;
+  if (mode === "undo") {
+    $("mText").innerHTML = `Undo the promotion of <b>${selected.size}</b> student(s) and return them to <b>${esc(from)}</b>?`;
+    $("mNote").textContent = "Each student goes back to this class and to its first-term list, and is removed from the class they were promoted into. Subjects cleared by the promotion are not restored. Students you leave unticked are not changed.";
+    $("mYes").textContent = "Undo promotion";
+    undoWarned = false;
+    $("modal").classList.add("show");
+    return;
+  }
+  $("mNote").textContent = "Students you leave unticked stay in their current class. Last term's records are not changed.";
+  $("mYes").textContent = "Promote";
   if (key(from) === key(to)) return toast("Choose a different class from the one they are leaving.", true);
   const ses = last;
   $("mText").innerHTML = `Promote <b>${selected.size}</b> student(s) from <b>${esc(from)}</b> (${esc(label(ses))}) to <b>${esc(to)}</b> (${esc(label(target))})?`;
@@ -296,6 +371,7 @@ $("demoClose").onclick = closeDemo;
 $("demoModal").onclick = e => { if (e.target === $("demoModal")) closeDemo(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { $("modal").classList.remove("show"); closeDemo(); } });
 $("mYes").onclick = async () => {
+  if (mode === "undo") return undoPromote();
   const from = $("fromClass").value, to = $("toClass").value, ids = [...selected];
   const section = sectionOf(to);
   $("mYes").disabled = true; $("mYes").textContent = "Promoting…";
@@ -332,11 +408,144 @@ $("mYes").onclick = async () => {
     toast(`${ids.length} promoted to ${to}`);
     await load();
   } catch (err) {
-    console.error(err);
-    toast("Promotion failed: " + err.message, true);
+    console.error("Promotion failed:", err);
+    toast(friendly(err, "promote the students") + " No changes are confirmed, so please reload and check the class before retrying.", true);
   }
   $("mYes").disabled = false; $("mYes").textContent = "Promote";
 };
+
+// ---- mode switch: Promote / Undo promotion (the list is reloaded for the chosen mode)
+function setMode(m) {
+  if (mode === m) return;
+  mode = m;
+  $("modeFwd").classList.toggle("on", m === "fwd");
+  $("modeUndo").classList.toggle("on", m === "undo");
+  $("lblFrom").textContent = m === "undo" ? "Return students to (class they were promoted from)" : "Promote from";
+  $("lblTo").textContent = m === "undo" ? "Currently in" : "Promote to";
+  $("toClass").hidden = m === "undo";
+  $("hint").textContent = m === "undo" ? "Each student's current class is shown in the list below." : "";
+  load();
+}
+$("modeFwd").onclick = () => setMode("fwd");
+$("modeUndo").onclick = () => setMode("undo");
+
+// ---- undo: works from last term's class list (never changed by promotion) and only touches
+// students promoted this term, who have not had scores entered in their new class.
+const hasScores = e => Object.values(e?.subjects ?? {}).some(arr => (Array.isArray(arr) ? arr : []).some(t =>
+  t && Object.entries(t).some(([k, v]) => k !== "subject" && k !== "inactive" && v !== "-" && v !== "" && v != null)));
+
+async function undoPromote() {
+  const from = $("fromClass").value, ids = [...selected], yes = $("mYes");
+  const section = sectionOf(from), stamp = label(target), base = key(stamp);
+  yes.disabled = true; yes.textContent = "Undoing…";
+  let runRef = null, logged = false;
+  try {
+    // group the students by the class they are in now (roster paths use the class names from the section list)
+    const dests = new Map();
+    ids.forEach(id => {
+      const now = students.get(id).now;
+      const name = everyClass.find(c => key(c).toLowerCase() === key(now).toLowerCase()) ?? now;
+      if (!dests.has(name)) dests.set(name, []);
+      dests.get(name).push(id);
+    });
+    const refs = [...dests.keys()].map(n => doc(db, schoolId, base, key(n), "students"));
+    const lists = [...dests.values()];
+
+    // scores check first, before anything is written: warn once and ask to confirm
+    const snaps = await Promise.all(refs.map(r => getDoc(r)));
+    const scored = [];
+    lists.forEach((list, i) => { const d = snaps[i].exists() ? snaps[i].data() : {}; list.forEach(id => { if (d[id]?.lastPromoted === stamp && hasScores(d[id])) scored.push(students.get(id).name); }); });
+    if (scored.length && !undoWarned) {
+      undoWarned = true;
+      const names = scored.slice(0, 3).map(n => n.toUpperCase()).join(", ") + (scored.length > 3 ? ` and ${scored.length - 3} more` : "");
+      $("mText").innerHTML = `<b>${scored.length}</b> of these students already have scores in their new class (${esc(names)}).`;
+      $("mNote").textContent = "If you continue, those scores are deleted along with their place in the new class. This cannot be undone. Untick these students to keep their promotion.";
+      yes.textContent = "Delete scores and undo";
+      yes.disabled = false;
+      return;
+    }
+    if (scored.length) console.warn(`Undo promotion is deleting scores for ${scored.length} student(s):`, scored);
+
+    // history: one record per undo run, plus one document per student holding the full class-list
+    // entry that is removed (scores included), written BEFORE anything is changed.
+    // If scores are about to be deleted the archive must succeed; otherwise it is best effort.
+    try {
+      runRef = doc(collection(db, schoolId, "db", HISTORY_COLLECTION));
+      const user = auth.currentUser, destNames = [...dests.keys()];
+      const ops = [[runRef, {
+        action: "undo-promotion", status: "started",
+        by: user?.email ?? "unknown", byUid: user?.uid ?? null,
+        atISO: new Date().toISOString(), at: serverTimestamp(),
+        section: section ?? null, fromClass: from,
+        promotedFromSession: label(last), promotedToSession: stamp,
+        students: ids.length, studentsWithScores: scored.length,
+        destinations: Object.fromEntries(destNames.map((n, i) => [n, lists[i].length]))
+      }]];
+      lists.forEach((list, i) => {
+        const d = snaps[i].exists() ? snaps[i].data() : {};
+        list.forEach(id => {
+          const st = students.get(id), e = d[id] ?? null, removed = !!e && e.lastPromoted === stamp;
+          ops.push([doc(collection(runRef, "students"), id.replaceAll("/", "_")), {
+            studentId: id, name: st.name, gender: st.gender ?? "",
+            fromClass: from, toClass: destNames[i],
+            promotedFromSession: label(last), promotedToSession: stamp,
+            removedFromClassList: removed, hadScores: removed && hasScores(e),
+            classListEntry: e            // the entry as it was, including subjects / scores
+          }]);
+        });
+      });
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = writeBatch(db);
+        ops.slice(i, i + 400).forEach(([ref, data]) => b.set(ref, data));
+        await b.commit();
+      }
+      logged = true;
+    } catch (err) {
+      if (scored.length) { console.error("Could not archive scores before undo:", err); throw err; }
+      console.warn("Could not write undo history (continuing, no scores involved):", err);
+    }
+
+    // 1. student records go back to the original class
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = writeBatch(db);
+      ids.slice(i, i + 400).forEach(id => b.update(doc(db, schoolId, "db", "students", id.replaceAll("/", "_")),
+        {class: from.toLowerCase(), yearOfLastPromotion: deleteField(), lastPromoted: deleteField(),
+         ...(WRITE_SECTION && section ? {section} : {})}));
+      await b.commit();
+    }
+    // 2. take them out of the new class list and put them back in the original class list (first term)
+    const oRef = doc(db, schoolId, base, key(from), "students");
+    await runTransaction(db, async tx => {
+      const oSnap = await tx.get(oRef);
+      const dSnaps = await Promise.all(refs.map(r => tx.get(r)));
+      lists.forEach((list, i) => {
+        if (!dSnaps[i].exists()) return;
+        const d = dSnaps[i].data(); let hit = false;
+        list.forEach(id => { if (d[id]?.lastPromoted === stamp) { delete d[id]; hit = true; } });
+        if (hit) tx.set(refs[i], d);
+      });
+      if (oSnap.exists()) {   // if it does not exist yet, class.html builds it from the student records
+        const o = oSnap.data(), have = new Set(Object.values(o).map(v => v?.id).filter(Boolean));
+        ids.forEach(id => {
+          if (have.has(id)) return;
+          const s = students.get(id), e = {name: s.name, gender: s.gender ?? "", id, picURL: s.picURL ?? "", religion: s.religion ?? ""};
+          if (WRITE_SECTION && section) e.section = section;
+          o[id] = e;
+        });
+        tx.set(oRef, o);
+      }
+    });
+    if (logged) setDoc(runRef, {status: "completed", completedAtISO: new Date().toISOString()}, {merge: true}).catch(e => console.warn("History status update failed:", e));
+    $("modal").classList.remove("show");
+    toast(`Promotion undone for ${ids.length} student${ids.length === 1 ? "" : "s"}. They are back in ${from}.`);
+    await load();
+  } catch (err) {
+    console.error("Undo promotion failed:", err);
+    if (logged) setDoc(runRef, {status: "failed", error: String(err?.code || err?.message || err)}, {merge: true}).catch(() => {});
+    toast(friendly(err, "undo the promotion") + " Please reload and check the class before retrying.", true);
+  }
+  yes.disabled = false; yes.textContent = "Undo promotion";
+}
 </script>
 </body>
 </html>

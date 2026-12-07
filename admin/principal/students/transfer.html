@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="common.js"></script>
+<title>Student Transfer</title>
+<style>
+:root{--primary:#007bff;--primary-hover:#0069d9;--bg:#f5f7fa;--card:#ffffff;--text:#333333;--muted:#6b7280;--border:#dde1e7;--ok:#1a7f37;--warn:#8a5a00;--warn-bg:rgba(245,165,36,.14);--warn-line:#e0a030;--bad:#c62828;--field:#ffffff;--thead:#f1f5fb;--dock:rgba(245,247,250,.94);--hover:rgba(0,0,0,.035);--shadow:0 4px 12px rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;margin:0;padding:20px 16px 110px;line-height:1.5}
+main{max-width:980px;margin:0 auto}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.top .ic{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--primary),#005bbf);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,123,255,.28);flex:none}
+h1{margin:0;font-size:1.7rem;font-weight:600;color:var(--primary)}
+.top p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.setup{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.col>b{font-weight:600;color:var(--muted);font-size:.85rem}
+.arrow{color:var(--primary)}
+select{width:100%;padding:.65rem .8rem;border:1px solid var(--border);border-radius:8px;background:var(--field);color:var(--text);font-size:.95rem;outline:none;transition:border .2s}
+select:focus{border-color:var(--primary)}
+.pill{padding:.65rem .8rem;border:1px dashed var(--primary);border-radius:8px;color:var(--primary);font-size:.95rem;display:flex;gap:8px;align-items:center}
+small{color:var(--muted);min-height:1.2em}
+.notice{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:.92rem}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bar span{color:var(--muted);font-size:.92rem}
+button{padding:.65rem 1.3rem;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:1rem;cursor:pointer;transition:background .2s,transform .1s}
+button:hover{background:var(--primary-hover)}button:active{transform:scale(.97)}
+button:disabled{background:#d5dae2;color:#8a919c;cursor:not-allowed;transform:none}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text);padding:.4rem .9rem;font-size:.88rem;margin-left:6px}
+button.ghost:hover{border-color:var(--primary);background:transparent}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;font-size:.93rem}
+th{color:var(--primary);font-weight:600;background:var(--thead)}
+tr.dim td{opacity:.55}
+tbody tr:hover td{background:var(--hover)}
+td img{width:42px;height:50px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block;background:var(--thead)}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--primary)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;border:1px solid}
+.tag.ready{color:var(--ok);border-color:var(--ok)}.tag.done{color:var(--primary);border-color:var(--primary)}.tag.bad{color:var(--bad);border-color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:32px 10px}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--dock);backdrop-filter:blur(8px);border-top:1px solid var(--border);padding:12px 16px;display:flex;justify-content:center}
+.dock button{width:100%;max-width:520px;display:flex;gap:8px;justify-content:center;align-items:center}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:5}
+#modal.show{display:grid}
+.box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;max-width:440px;width:100%}
+.box h2{margin:0 0 8px;font-size:1.2rem;color:var(--primary)}
+.box p{margin:6px 0;color:var(--muted)}.box p b{color:var(--text)}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:var(--ok);color:#fff;font-weight:600;display:none;z-index:6;max-width:90%}
+#toast.bad{background:var(--bad);color:#fff}
+@media(max-width:700px){.setup{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}.hm{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4"/><path d="M17 17H4M8 13l-4 4 4 4"/></svg></div>
+    <div><h1>Student Transfer</h1><p>Move students from one class to another in the current session.</p></div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section class="card setup">
+    <div class="col">
+      <b>Transfer from</b>
+      <div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="session">Loading…</span></div>
+      <select id="fromClass" aria-label="Current class"><option value="">-select class-</option></select>
+    </div>
+    <div class="arrow"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    <div class="col">
+      <b>Transfer to</b>
+      <div class="pill"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="session2">Loading…</span></div>
+      <select id="toClass" aria-label="New class"><option value="">-select new class-</option></select>
+      <small id="hint"></small>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <span id="count">Choose a class to see its students.</span>
+      <div><button class="ghost" id="allBtn">Select all</button><button class="ghost" id="noneBtn">Clear</button></div>
+    </div>
+    <table>
+      <thead><tr><th style="width:36px"></th><th>Passport</th><th class="hm">ID</th><th>Name</th><th class="hm">Gender</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty">No students to show yet.</div>
+  </section>
+</main>
+
+<div class="dock">
+  <button id="goBtn" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13M16 3l4 4-4 4"/><path d="M17 17H4M8 13l-4 4 4 4"/></svg><span id="goTxt">Transfer students</span></button>
+</div>
+
+<div id="modal"><div class="box" role="dialog" aria-modal="true">
+  <h2>Confirm transfer</h2>
+  <p id="mText"></p>
+  <p id="mNote"></p>
+  <div class="acts"><button class="ghost" id="mNo">Cancel</button><button id="mYes">Transfer</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+import { getFirestore, writeBatch, getDocs, collection, query, where, doc, getDoc, runTransaction, deleteField, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+// ===================== CAPITAL SETTINGS =====================
+const schoolId = "capital";
+const ROLE_CODE = "hosec";          // staff role allowed to transfer; role.resource.section = a section they run
+const WRITE_SECTION = true;         // also store the new class's section on the student record
+const HISTORY_COLLECTION = "transferHistory";  // archive: capital/db/transferHistory/{runId}/students/{studentId}
+const firebaseConfig = {
+  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+  authDomain: "school-in-the-box.firebaseapp.com",
+  projectId: "school-in-the-box",
+  storageBucket: "school-in-the-box.firebasestorage.app",
+  messagingSenderId: "596350496353",
+  appId: "1:596350496353:web:84c66c351700ddf0824420",
+  measurementId: "G-3MGCDH4FRF"
+};
+// ============================================================
+
+const termList = typeof terms !== "undefined" ? terms : null;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const key = t => String(t ?? "").trim().replaceAll(" ", "").replaceAll("/", "").replaceAll(",", "");
+const same = (a, b) => key(a).toLowerCase() === key(b).toLowerCase();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const label = s => `${s.year}, ${termList[Number(s.term)]}`;
+const NO_PIC = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 50"><rect width="42" height="50" fill="#e3e8ef"/><circle cx="21" cy="19" r="8" fill="#a9b3c1"/><path d="M5 50c0-10 7-17 16-17s16 7 16 17z" fill="#a9b3c1"/></svg>');
+const pic = url => (!url || !url.length) ? NO_PIC : url.replace("/upload/", "/upload/f_auto,q_auto/");
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", bad ? 7000 : 3500);
+}
+const notes = [];
+function addNote(msg) { notes.push(msg); $("notice").hidden = false; $("notice").textContent = notes.join(" "); }
+function friendly(err, what) {
+  const c = String(err?.code || "");
+  if (!navigator.onLine || c.includes("unavailable") || c.includes("network")) return `Could not ${what}. Please check your internet connection and try again.`;
+  if (c.includes("permission-denied")) return `You do not have permission to ${what}. Please contact the administrator.`;
+  if (c.includes("unauthenticated")) return "Your session has expired. Please sign in again.";
+  if (c.includes("resource-exhausted")) return "The system is busy right now. Please wait a moment and try again.";
+  return `Could not ${what}. Please try again, and contact the administrator if it keeps happening.`;
+}
+
+// ---- session: transfers happen inside the active (current) session
+let all = [];
+try {
+  const sDoc = await getDoc(doc(db, schoolId, "sessions"));
+  all = (sDoc.exists() ? sDoc.data().sessions : []).slice().sort((a, b) => b.no - a.no);
+} catch (err) {
+  console.error("Failed to load sessions:", err);
+  addNote(friendly(err, "load the school sessions"));
+}
+const active = all[0];
+const canRun = !!termList && !!active;
+const stamp = canRun ? label(active) : "";
+const base = canRun ? key(stamp) : "";
+$("session").textContent = $("session2").textContent = canRun ? stamp : "No active session";
+if (!termList) addNote("common.js did not load, so term names are missing. Transfer is unavailable.");
+else if (!active) addNote("No active session was found, so transfer is unavailable.");
+
+// ---- classes (names are trimmed so stray spaces never create a second "class")
+let rawSections = {};
+try {
+  rawSections = (await getDoc(doc(db, schoolId, "section"))).data() || {};
+} catch (err) {
+  console.error("Failed to load classes/sections:", err);
+  addNote(friendly(err, "load the class list"));
+}
+const sections = {};
+for (const [name, s] of Object.entries(rawSections)) {
+  sections[name] = {...s, classes: (Array.isArray(s?.classes) ? s.classes : []).map(c => String(c).trim()).filter(Boolean)};
+}
+// Both lists only show classes inside the sections this user is allowed to manage.
+let allowed = [];
+function fill(sel, skip) {
+  const keep = sel.value;
+  sel.length = 1;
+  for (const name of allowed) {
+    const s = sections[name];
+    if (!s || !s.classes.length) continue;
+    const list = s.classes.filter(c => !skip || !same(c, skip));
+    if (!list.length) continue;
+    const g = document.createElement("optgroup"); g.label = name.toUpperCase();
+    list.forEach(c => g.append(new Option(c, c))); sel.append(g);
+  }
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+}
+const sectionOf = cls => Object.keys(sections).find(k => sections[k].classes.some(c => same(c, cls))) || null;
+const classNameOf = cls => Object.values(sections).flatMap(s => s.classes).find(c => same(c, cls)) ?? cls;
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return addNote("Sign in to transfer students.");
+  const id = user.email.replace(/@.*/, "");
+  let staff;
+  try {
+    staff = (await getDoc(doc(db, schoolId, "db", "staff", id))).data();
+  } catch (err) {
+    console.error("Failed to load staff record:", err);
+    return addNote(friendly(err, "check your staff account"));
+  }
+  if (!staff) return addNote("Your staff record was not found.");
+  const mine = (staff.roles || []).filter(r => r.code === ROLE_CODE).map(r => r.resource?.section).filter(Boolean);
+  if (!mine.length) addNote("Your account has no head-of-section role, so no classes are available.");
+  allowed = [...new Set(mine)];
+  fill($("fromClass")); fill($("toClass"), $("fromClass").value);
+});
+
+// ---- load students of the chosen class (this session's class list)
+let students = new Map(), selected = new Set(), runId = 0, warned = false;
+async function load() {
+  const run = ++runId;
+  students = new Map(); selected = new Set(); render();
+  const cls = $("fromClass").value;
+  fill($("toClass"), cls);
+  if (!cls || !canRun) return;
+  $("count").textContent = "Loading students…";
+  let list, cur = {}, rawCount = 0, exists = false;
+  const path = `${schoolId}/${base}/${key(cls)}/students`;
+  try {
+    const snap = await getDoc(doc(db, schoolId, base, key(cls), "students"));
+    exists = snap.exists();
+    const rawEntries = Object.values(exists ? snap.data() : {});
+    rawCount = rawEntries.length;
+    list = rawEntries.filter(s => s && s.name);
+    const ids = list.map(s => s.id).filter(Boolean);
+    for (let i = 0; i < ids.length; i += 30) {
+      const q = await getDocs(query(collection(db, schoolId, "db", "students"), where("id", "in", ids.slice(i, i + 30))));
+      q.forEach(d => { cur[d.data().id] = d.data().class || ""; });
+    }
+  } catch (err) {
+    console.error(`Failed to load students for class "${cls}" (${stamp}):`, err);
+    if (run !== runId) return;
+    students = new Map(); selected = new Set(); render();
+    $("count").textContent = friendly(err, `load students for ${cls}`);
+    toast(friendly(err, "load students"), true);
+    return;
+  }
+  if (run !== runId) return;
+  $("count").textContent = "";
+  if (!list.length) {
+    console.warn(`No students loaded for "${cls}". Path: ${path} | document exists: ${exists} | raw entries: ${rawCount}`);
+    if (!exists) toast(`No student list found for ${cls} in ${stamp}.`, true);
+  }
+  list.forEach((s, i) => {
+    let st = "ready", note = "Ready";
+    if (!s.id) { st = "bad"; note = "No ID yet"; }
+    else if (!(s.id in cur)) { st = "bad"; note = "Not in records"; }
+    else if (!same(cur[s.id], cls)) { st = "done"; note = "Now in " + cur[s.id].toUpperCase(); }
+    students.set(s.id || "n" + i, {...s, st, note, now: cur[s.id]});
+  });
+  render();
+}
+
+function render() {
+  const rows = [...students.entries()].sort((a, b) => (a[1].name || "").localeCompare(b[1].name || ""));
+  $("rows").innerHTML = rows.map(([id, s]) => `<tr class="${s.st === "ready" ? "" : "dim"}">
+    <td><input type="checkbox" data-id="${esc(id)}" ${s.st === "ready" ? "" : "disabled"} ${selected.has(id) ? "checked" : ""} aria-label="Select ${esc(s.name)}"></td>
+    <td><img src="${esc(pic(s.picURL))}" alt="" onerror="this.onerror=null;this.src='${NO_PIC}'"></td><td class="hm">${esc(s.id || "-")}</td>
+    <td>${esc(s.name.toUpperCase())}</td><td class="hm">${esc(s.gender)}</td>
+    <td><span class="tag ${s.st}">${esc(s.note)}</span></td></tr>`).join("");
+  $("empty").style.display = rows.length ? "none" : "block";
+  if (rows.length) {
+    const ready = rows.filter(r => r[1].st === "ready").length;
+    $("count").textContent = `${selected.size} selected · ${ready} ready · ${rows.length} in class`;
+  } else if (!$("count").textContent.startsWith("Loading")) $("count").textContent = $("fromClass").value ? `No students found for ${$("fromClass").value} in ${stamp}.` : "Choose a class to see its students.";
+  const to = $("toClass").value, n = selected.size;
+  $("hint").textContent = $("fromClass").value && !to ? "Pick the class they are moving into." : "";
+  $("goBtn").disabled = !n || !to || !canRun;
+  $("goTxt").textContent = n ? `Transfer ${n} ${n === 1 ? "student" : "students"}${to ? " to " + to : ""}` : "Transfer students";
+}
+
+$("rows").onchange = e => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? selected.add(id) : selected.delete(id); render(); };
+$("allBtn").onclick = () => { students.forEach((s, id) => s.st === "ready" && selected.add(id)); render(); };
+$("noneBtn").onclick = () => { selected.clear(); render(); };
+$("fromClass").onchange = load;
+$("toClass").onchange = render;
+
+// ---- confirm dialog
+const NOTE = "Subjects chosen for the old class are cleared on the student record. Students you leave unticked stay where they are.";
+$("goBtn").onclick = () => {
+  const from = $("fromClass").value, to = $("toClass").value;
+  if (same(from, to)) return toast("Choose a different class from the one they are leaving.", true);
+  warned = false;
+  $("mText").innerHTML = `Transfer <b>${selected.size}</b> student(s) from <b>${esc(from)}</b> to <b>${esc(to)}</b> (${esc(stamp)})?`;
+  $("mNote").textContent = NOTE;
+  $("mYes").textContent = "Transfer";
+  $("modal").classList.add("show");
+};
+$("mNo").onclick = () => $("modal").classList.remove("show");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("modal").classList.remove("show"); });
+
+// scores sit in the class-list entry; they belong to the old class so they are not carried over
+const hasScores = e => Object.values(e?.subjects ?? {}).some(arr => (Array.isArray(arr) ? arr : []).some(t =>
+  t && Object.entries(t).some(([k, v]) => k !== "subject" && k !== "inactive" && v !== "-" && v !== "" && v != null)));
+
+$("mYes").onclick = async () => {
+  const from = $("fromClass").value, to = $("toClass").value, ids = [...selected], yes = $("mYes");
+  const section = sectionOf(to), oldSection = sectionOf(from);
+  if (!allowed.includes(section) || !allowed.includes(oldSection)) return toast("You do not have permission to use one of these classes.", true);
+  yes.disabled = true; yes.textContent = "Transferring…";
+  let runRef = null, logged = false;
+  try {
+    const oRef = doc(db, schoolId, base, key(from), "students");
+    const tRef = doc(db, schoolId, base, key(to), "students");
+
+    // scores check first, before anything is written: warn once and ask to confirm
+    const oSnap0 = await getDoc(oRef);
+    const oData0 = oSnap0.exists() ? oSnap0.data() : {};
+    const scored = ids.filter(id => hasScores(oData0[id])).map(id => students.get(id).name);
+    if (scored.length && !warned) {
+      warned = true;
+      const names = scored.slice(0, 3).map(n => n.toUpperCase()).join(", ") + (scored.length > 3 ? ` and ${scored.length - 3} more` : "");
+      $("mText").innerHTML = `<b>${scored.length}</b> of these students already have scores in ${esc(from)} (${esc(names)}).`;
+      $("mNote").textContent = "If you continue, those scores are not moved to the new class. A copy is saved in the transfer history first. Untick these students to leave them where they are.";
+      yes.textContent = "Transfer anyway";
+      yes.disabled = false;
+      return;
+    }
+
+    // archive: one record per run plus one document per student with the full old class-list entry (written BEFORE changes)
+    try {
+      runRef = doc(collection(db, schoolId, "db", HISTORY_COLLECTION));
+      const user = auth.currentUser;
+      const ops = [[runRef, {
+        action: "transfer", status: "started",
+        by: user?.email ?? "unknown", byUid: user?.uid ?? null,
+        atISO: new Date().toISOString(), at: serverTimestamp(),
+        session: stamp, fromClass: from, toClass: to,
+        fromSection: oldSection, toSection: section,
+        students: ids.length, studentsWithScores: scored.length
+      }]];
+      ids.forEach(id => {
+        const st = students.get(id);
+        ops.push([doc(collection(runRef, "students"), id.replaceAll("/", "_")), {
+          studentId: id, name: st.name, gender: st.gender ?? "",
+          fromClass: from, toClass: to, session: stamp,
+          hadScores: hasScores(oData0[id]),
+          classListEntry: oData0[id] ?? null
+        }]);
+      });
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = writeBatch(db);
+        ops.slice(i, i + 400).forEach(([ref, data]) => b.set(ref, data));
+        await b.commit();
+      }
+      logged = true;
+    } catch (err) {
+      if (scored.length) { console.error("Could not archive scores before transfer:", err); throw err; }
+      console.warn("Could not write transfer history (continuing, no scores involved):", err);
+    }
+
+    // 1. student records move to the new class
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = writeBatch(db);
+      ids.slice(i, i + 400).forEach(id => b.update(doc(db, schoolId, "db", "students", id.replaceAll("/", "_")),
+        {class: to.toLowerCase(), subjects: deleteField(), ...(WRITE_SECTION && section ? {section} : {})}));
+      await b.commit();
+    }
+    // 2. take them out of the old class list and add them to the new one (when that list exists)
+    await runTransaction(db, async tx => {
+      const [oSnap, tSnap] = [await tx.get(oRef), await tx.get(tRef)];
+      if (oSnap.exists()) {
+        const o = oSnap.data(); let hit = false;
+        ids.forEach(id => { if (id in o) { delete o[id]; hit = true; } });
+        if (hit) tx.set(oRef, o);
+      }
+      if (tSnap.exists()) {   // if it does not exist yet, class.html builds it from the student records
+        const t = tSnap.data(), have = new Set(Object.values(t).map(v => v?.id).filter(Boolean));
+        ids.forEach(id => {
+          if (have.has(id)) return;
+          const s = students.get(id), e = {name: s.name, gender: s.gender ?? "", id, picURL: s.picURL ?? "", religion: s.religion ?? ""};
+          if (WRITE_SECTION && section) e.section = section;
+          t[id] = e;
+        });
+        tx.set(tRef, t);
+      }
+    });
+    if (logged) setDoc(runRef, {status: "completed", completedAtISO: new Date().toISOString()}, {merge: true}).catch(e => console.warn("History status update failed:", e));
+    $("modal").classList.remove("show");
+    toast(`${ids.length} transferred to ${to}`);
+    await load();
+  } catch (err) {
+    console.error("Transfer failed:", err);
+    if (logged) setDoc(runRef, {status: "failed", error: String(err?.code || err?.message || err)}, {merge: true}).catch(() => {});
+    toast(friendly(err, "transfer the students") + " No changes are confirmed, so please reload and check both classes before retrying.", true);
+  }
+  yes.disabled = false; yes.textContent = "Transfer";
+};
+</script>
+</body>
+</html>
