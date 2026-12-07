@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <title>Subjects</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #f4f7fa;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .wrap { max-width: 800px; margin: auto; }
+    a { color: #4a90e2; }
+    .home { font-size: 1.2rem; }
+    select, input {
+      font-family: Arial, sans-serif;
+      padding: 8px;
+      border: 1px solid #333;
+      border-radius: 5px;
+    }
+    .table-container { overflow-x: auto; margin: 20px auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border: 1px solid #333; text-align: left; }
+    td a { font-size: 1.1rem; }
+    .add-row { display: flex; gap: 10px; }
+    .add-row input { flex: 1; }
+    button {
+      padding: 0.7rem 1.2rem;
+      background-color: #3f51b5;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover { background-color: #5c6bc0; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #status { color: #c82333; min-height: 1.2em; }
+    #status.ok { color: green; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="home" href="index.html"><i class="fas fa-home"></i></a>
+    <h1>Subjects</h1>
+
+    <select id="setSelect">
+      <option value="">-select set-</option>
+    </select>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>Subject</th></tr>
+        </thead>
+        <tbody id="table"></tbody>
+      </table>
+    </div>
+
+    <div class="add-row">
+      <input id="newIn" placeholder="New subject">
+      <button id="addBtn" type="button">Add</button>
+    </div>
+    <p id="status"></p>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+      authDomain: "school-in-the-box.firebaseapp.com",
+      projectId: "school-in-the-box",
+      storageBucket: "school-in-the-box.firebasestorage.app",
+      messagingSenderId: "596350496353",
+      appId: "1:596350496353:web:84c66c351700ddf0824420",
+      measurementId: "G-3MGCDH4FRF"
+    };
+
+    const schoolId = "capital";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const setSelect = document.getElementById("setSelect");
+    const table = document.getElementById("table");
+    const newIn = document.getElementById("newIn");
+    const addBtn = document.getElementById("addBtn");
+    const status = document.getElementById("status");
+
+    function say(msg, ok = false) {
+      status.textContent = msg;
+      status.className = ok ? "ok" : "";
+    }
+
+    const user = await new Promise(resolve => onAuthStateChanged(auth, resolve));
+    if (!user) {
+      window.location.href = "../signin.html";
+      throw new Error("Not signed in");
+    }
+
+    const sectionRef = doc(db, schoolId, "section");
+    let sections = {};
+    try {
+      const [teachersDoc, sectionDoc] = await Promise.all([
+        getDoc(doc(db, schoolId, "teachers")),
+        getDoc(sectionRef)
+      ]);
+      const id = user.email.replace(/@.*/, "");
+      const keys = teachersDoc.data()?.[id]?.role?.hos?.sections;
+      if (!keys || !keys.length) {
+        say("You are not a head of any section.");
+        throw new Error("Not HOS");
+      }
+      sections = sectionDoc.exists() ? sectionDoc.data() : {};
+      new Set(keys).forEach(key => {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = key.toUpperCase();
+        setSelect.append(opt);
+      });
+    } catch (e) {
+      if (!status.textContent) say("Failed to load: " + e.message);
+      throw e;
+    }
+
+    function render() {
+      table.innerHTML = "";
+      const subjects = [...(sections[setSelect.value]?.subjects || [])]
+        .sort((a, b) => a.localeCompare(b));
+      subjects.forEach(subject => {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        const link = document.createElement("a");
+        link.textContent = subject;
+        link.href = "subject.html?" + new URLSearchParams({ subject, section: setSelect.value });
+        cell.append(link);
+        row.append(cell);
+        table.append(row);
+      });
+    }
+
+    setSelect.onchange = () => {
+      say("");
+      render();
+    };
+
+    addBtn.onclick = async () => {
+      const set = setSelect.value;
+      const name = newIn.value.trim();
+      if (!set || !name) return;
+      const existing = sections[set]?.subjects || [];
+      if (existing.some(s => s.toLowerCase() === name.toLowerCase())) {
+        say(name + " already exists.");
+        return;
+      }
+      addBtn.disabled = true;
+      try {
+        await setDoc(sectionRef, { [set]: { subjects: arrayUnion(name) } }, { merge: true });
+        sections[set] = { ...(sections[set] || {}), subjects: [...existing, name] };
+        newIn.value = "";
+        say("Added " + name, true);
+        render();
+      } catch (e) {
+        say("Failed: " + e.message);
+      }
+      addBtn.disabled = false;
+    };
+  </script>
+</body>
+</html>

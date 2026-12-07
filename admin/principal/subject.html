@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <title>Subject</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #f4f7fa;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .wrap { max-width: 800px; margin: auto; }
+    a { color: #4a90e2; }
+    .back { font-size: 1.2rem; }
+    input {
+      padding: 8px;
+      border: 1px solid #333;
+      border-radius: 5px;
+      font-size: 1rem;
+    }
+    .manage { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0 10px; }
+    .manage input { flex: 1; min-width: 180px; }
+    button {
+      padding: 0.7rem 1.2rem;
+      background-color: #3f51b5;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover { background-color: #5c6bc0; }
+    button.delete { background-color: #dc3545; }
+    button.delete:hover { background-color: #c82333; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .table-container { overflow-x: auto; margin: 20px auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 400px; }
+    th, td { padding: 10px; border: 1px solid #333; text-align: left; }
+    #msg { color: #555; }
+    #status { color: #c82333; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="subjects.html"><i class="fas fa-arrow-left"></i></a>
+    <h1 id="title">Subject</h1>
+
+    <div class="manage" id="manage" hidden>
+      <input id="nameIn" placeholder="Subject name">
+      <button id="renameBtn" type="button">Rename</button>
+      <button id="removeBtn" type="button" class="delete">Remove</button>
+    </div>
+    <p id="status"></p>
+
+    <p id="msg">Loading..</p>
+    <div class="table-container" id="tableBox" hidden>
+      <table>
+        <thead>
+          <tr><th>Teacher</th><th>Classes</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+    import { getFirestore, doc, getDoc, writeBatch, FieldPath } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+      authDomain: "school-in-the-box.firebaseapp.com",
+      projectId: "school-in-the-box",
+      storageBucket: "school-in-the-box.firebasestorage.app",
+      messagingSenderId: "596350496353",
+      appId: "1:596350496353:web:84c66c351700ddf0824420",
+      measurementId: "G-3MGCDH4FRF"
+    };
+
+    const schoolId = "capital";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const msg = document.getElementById("msg");
+    const rows = document.getElementById("rows");
+    const tableBox = document.getElementById("tableBox");
+    const manage = document.getElementById("manage");
+    const nameIn = document.getElementById("nameIn");
+    const renameBtn = document.getElementById("renameBtn");
+    const removeBtn = document.getElementById("removeBtn");
+    const status = document.getElementById("status");
+
+    const params = new URLSearchParams(window.location.search);
+    const subject = params.get("subject");
+    const sectionParam = params.get("section");
+
+    if (!subject) {
+      msg.textContent = "No subject specified.";
+      throw new Error("No subject");
+    }
+    document.getElementById("title").textContent = subject;
+    document.title = subject;
+
+    const user = await new Promise(resolve => onAuthStateChanged(auth, resolve));
+    if (!user) {
+      window.location.href = "../signin.html";
+      throw new Error("Not signed in");
+    }
+
+    const teachersRef = doc(db, schoolId, "teachers");
+    const sectionRef = doc(db, schoolId, "section");
+    let teachers, sections, scope, classes;
+
+    try {
+      const [teachersDoc, sectionDoc] = await Promise.all([getDoc(teachersRef), getDoc(sectionRef)]);
+      teachers = teachersDoc.data() || {};
+      sections = sectionDoc.exists() ? sectionDoc.data() : {};
+
+      const headId = user.email.replace(/@.*/, "");
+      const headSections = teachers[headId]?.role?.hos?.sections;
+      if (!headSections || !headSections.length) {
+        msg.textContent = "You are not a head of any section.";
+        throw new Error("Not HOS");
+      }
+
+      // Sections in scope: the one in the URL (if the head owns it), else all of the head's sections
+      const keys = headSections.includes(sectionParam) ? [sectionParam] : headSections;
+      scope = keys.filter(k => sections[k]?.subjects?.includes(subject));
+      if (!scope.length) {
+        msg.textContent = "This subject was not found in your section(s).";
+        throw new Error("Subject not found");
+      }
+
+      // Classes that take this subject
+      classes = new Set();
+      scope.forEach(k => (sections[k].classes || []).forEach(c => classes.add(c)));
+
+      // Teachers taking this subject, with their classes
+      const list = [];
+      Object.entries(teachers).forEach(([username, t]) => {
+        const taken = (t.load?.[subject] || []).filter(c => classes.has(c)).sort();
+        if (taken.length) list.push({ username, name: t.name || username, classes: taken });
+      });
+      list.sort((a, b) => a.name.localeCompare(b.name));
+
+      nameIn.value = subject;
+      manage.hidden = false;
+
+      if (!list.length) {
+        msg.textContent = "No teacher is assigned to this subject yet.";
+      } else {
+        msg.textContent = list.length + (list.length === 1 ? " teacher" : " teachers");
+        list.forEach(item => {
+          const row = document.createElement("tr");
+          const nameCell = document.createElement("td");
+          const link = document.createElement("a");
+          link.href = "teacher.html?username=" + encodeURIComponent(item.username);
+          link.textContent = item.name;
+          nameCell.append(link);
+          const classCell = document.createElement("td");
+          classCell.textContent = item.classes.join(", ");
+          row.append(nameCell, classCell);
+          rows.append(row);
+        });
+        tableBox.hidden = false;
+      }
+    } catch (e) {
+      if (msg.textContent === "Loading..") msg.textContent = "Failed to load: " + e.message;
+      throw e;
+    }
+
+    // Teachers whose load for this subject includes classes in scope
+    function affectedTeachers() {
+      return Object.entries(teachers).filter(([, t]) =>
+        (t.load?.[subject] || []).some(c => classes.has(c)));
+    }
+
+    function setBusy(busy) {
+      renameBtn.disabled = busy;
+      removeBtn.disabled = busy;
+    }
+
+    renameBtn.onclick = async () => {
+      const next = nameIn.value.trim();
+      status.textContent = "";
+      if (!next || next === subject) return;
+
+      const clash = scope.some(k =>
+        sections[k].subjects.some(s => s !== subject && s.toLowerCase() === next.toLowerCase()));
+      if (clash) {
+        status.textContent = next + " already exists.";
+        return;
+      }
+
+      setBusy(true);
+      renameBtn.textContent = "Renaming..";
+      try {
+        const batch = writeBatch(db);
+
+        scope.forEach(k => {
+          const updated = sections[k].subjects.map(s => s === subject ? next : s);
+          batch.update(sectionRef, new FieldPath(k, "subjects"), updated);
+        });
+
+        affectedTeachers().forEach(([username, t]) => {
+          const old = t.load[subject];
+          const moving = old.filter(c => classes.has(c));
+          const staying = old.filter(c => !classes.has(c));
+          const load = { ...t.load };
+          if (staying.length) load[subject] = staying;
+          else delete load[subject];
+          load[next] = [...new Set([...(load[next] || []), ...moving])].sort();
+          batch.update(teachersRef, new FieldPath(username, "load"), load);
+        });
+
+        await batch.commit();
+
+        const p = new URLSearchParams({ subject: next });
+        if (sectionParam) p.set("section", sectionParam);
+        window.location.replace("subject.html?" + p);
+      } catch (e) {
+        status.textContent = "Rename failed: " + e.message;
+        renameBtn.textContent = "Rename";
+        setBusy(false);
+      }
+    };
+
+    removeBtn.onclick = async () => {
+      status.textContent = "";
+      const affected = affectedTeachers();
+      const note = affected.length
+        ? ` This will also remove it from ${affected.length} teacher${affected.length === 1 ? "" : "s"}' load.`
+        : "";
+      if (!confirm(`Remove "${subject}"?${note}`)) return;
+
+      setBusy(true);
+      removeBtn.textContent = "Removing..";
+      try {
+        const batch = writeBatch(db);
+
+        scope.forEach(k => {
+          const updated = sections[k].subjects.filter(s => s !== subject);
+          batch.update(sectionRef, new FieldPath(k, "subjects"), updated);
+        });
+
+        affected.forEach(([username, t]) => {
+          const staying = t.load[subject].filter(c => !classes.has(c));
+          const load = { ...t.load };
+          if (staying.length) load[subject] = staying;
+          else delete load[subject];
+          batch.update(teachersRef, new FieldPath(username, "load"), load);
+        });
+
+        await batch.commit();
+        window.location.replace("subjects.html");
+      } catch (e) {
+        status.textContent = "Remove failed: " + e.message;
+        removeBtn.textContent = "Remove";
+        setBusy(false);
+      }
+    };
+  </script>
+</body>
+</html>
