@@ -1,184 +1,250 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Select Table</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subject - Teacher Matching</title>
   <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6fb; --surface: #ffffff; --text: #1c2433; --muted: #667085; --border: #e1e6ef;
+      --primary: #3f51b5; --soft: #e8ebfa; --danger: #c62828; --warn: #9a5b00; --warn-soft: #fff1d6; --success: #1b7f4b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c; --surface: #1b2030; --text: #e8ecf5; --muted: #9aa4b8; --border: #2c3347;
+        --primary: #6577e6; --soft: #262d4d; --danger: #ef6b6b; --warn: #f0b860; --warn-soft: #382c14; --success: #4cc38a;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.4;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
-    th, td {
-      border: 1px solid #ccc;
-      padding: 8px;
-      text-align: left;
-    }
-    th {
-      background-color: #f0f0f0;
-    }
-    select {
-      width: 100%;
-      padding: 4px;
-    }
-  
-    button {
-      margin-top: 1.5rem;
-      width: 100%;
-      padding: 0.7rem;
-      background-color: #3f51b5;
-      color: #fff;
-      border: none;
-      border-radius: 5px;
-      font-size: 1rem;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background-color: #0056b3;
-    }
+    .page { max-width: 960px; margin: 0 auto; padding: 16px 16px 120px; }
+    h1 { font-size: 1.5rem; margin: 0 0 16px; }
+    .panel, .row { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .panel > label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    select, button { font: inherit; border-radius: 10px; border: 1px solid var(--border); padding: 10px 12px; }
+    select { width: 100%; background: var(--surface); color: var(--text); }
+    select:focus-visible, button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    #status { margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: var(--soft); }
+    #status:empty { display: none; }
+    #status.error { color: var(--danger); border: 1px solid var(--danger); }
+    #status.success { color: var(--success); border: 1px solid var(--success); }
+    #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+    .row.changed { border: 2px solid var(--primary); padding: 13px; }
+    .row label { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .row select { margin-top: 10px; font-weight: 400; }
+    .warn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; font-size: .85rem; color: var(--warn); background: var(--warn-soft); }
+    .actions { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .actions > div { max-width: 928px; margin: 0 auto; display: flex; gap: 10px; }
+    button { flex: 1; cursor: pointer; font-weight: 500; background: var(--surface); color: var(--text); }
+    button.primary { flex: 2; background: var(--primary); border-color: var(--primary); color: #fff; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <h1>Subject - Teacher Matching</h1>
-  <h2 id="clas"></h2>
-  <table id="students-table">
-    <thead>
-      <tr>
-        <th>Subject</th>
-        <th>Teacher</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-  <button id="save">Save</button>
-     <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-analytics.js";
-  import {getFirestore, doc, setDoc, getDoc} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
-  import {getAuth, signOut, onAuthStateChanged, createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
-     // import {getDatabase, set, ref, onValue, child, get } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-database.js";
- const firebaseConfig = {
-  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
-  authDomain: "school-in-the-box.firebaseapp.com",
-  projectId: "school-in-the-box",
-  storageBucket: "school-in-the-box.firebasestorage.app",
-  messagingSenderId: "596350496353",
-  appId: "1:596350496353:web:84c66c351700ddf0824420",
-  measurementId: "G-3MGCDH4FRF"
-};
-  
-  
+  <main class="page">
+    <h1>Subject - Teacher Matching</h1>
+    <div class="panel">
+      <label for="classSelect">Form class</label>
+      <select id="classSelect" disabled></select>
+    </div>
+    <div id="status" role="status">Loading…</div>
+    <div id="list"></div>
+  </main>
+  <div class="actions">
+    <div>
+      <button type="button" id="discard" disabled>Discard</button>
+      <button type="button" id="save" class="primary" disabled>Save</button>
+    </div>
+  </div>
+
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, collection, getDocsFromServer, writeBatch, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
+    authDomain: "school-in-the-box.firebaseapp.com",
+    projectId: "school-in-the-box",
+    storageBucket: "school-in-the-box.firebasestorage.app",
+    messagingSenderId: "596350496353",
+    appId: "1:596350496353:web:84c66c351700ddf0824420",
+    measurementId: "G-3MGCDH4FRF"
+  };
+
   const schoolId = "capital";
-      const app = initializeApp(firebaseConfig);
-      const analytics = getAnalytics(app);
-      const auth = getAuth(app);
-      const db = getFirestore(app);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const teachersCol = collection(db, schoolId, "db", "teachersV2");
 
-    let teachersRef = doc(db, schoolId, "teachers");
-  let teachersDoc = await getDoc(teachersRef);
-  let sectionRef = doc(db, schoolId, "section");
-  let sectionDoc = await getDoc(sectionRef);
- 
-  var combSectsTeachers = [];
-    let user = await new Promise(async resolve=> onAuthStateChanged(auth, user=> resolve(user)));
-  let id = user.email.replace(/@.*/, "");
-  let teachers = teachersDoc.exists()? teachersDoc.data() : {};
-  const teacher = teachers[id];
+  const $ = id => document.getElementById(id);
+  const classSelect = $("classSelect"), list = $("list"), statusEl = $("status"),
+        saveBtn = $("save"), discardBtn = $("discard");
 
-  let section;
-  let cls = teacher.role.fm[0]; //JSON.parse(localStorage.getItem("sections"));
-  //console.log(teacher.role.fm);
-  clas.textContent = cls;
-  //var classes = [];
-  if (sectionDoc.exists()){ 
-    let sections = sectionDoc.data();
-    for (const id in sections){
-      if (sections[id].classes.includes(cls)){
-        section = sections[id];
-        break;
-      }
-    }   
-  }    
- 
-  
-    //const classOptions = ['Math', 'Science', 'History', 'Art', 'PE'];
-     
-    function presentModel(model) {
-      
-      renderTable();
-    }
+  let sections = {};
+  let teachers = new Map();      // teacherId -> data
+  const pending = new Map();     // subject -> teacherId ("" means None)
+  let saving = false;
 
-  presentModel();
-    
-   function renderTable() {
-      const tbody = document.querySelector('#students-table tbody');
-      tbody.innerHTML = '';
-
-      section.subjects.forEach((subj, index) => {
-        const tr = document.createElement('tr');
-        
-        const subjTd = document.createElement('td');
-        subjTd.textContent = subj;
-
-        const teacherTd = document.createElement('td');
-        const select = document.createElement('select');
-        select.innerHTML = "<option value=''>None</option>";
-        Object.keys(teachers).sort((a,b)=>teachers[a].name.localeCompare(teachers[b].name)).forEach(tId => {
-         // if (!section.teachers.map(t=>t.id).includes(id)) return;
-          let teacher = teachers[tId];
-          teacher.load ??={};
-          teacher.load[subj] ??=[];
-          const option = document.createElement('option');
-          option.value = tId;
-          option.textContent = teacher.name;
-          if (teacher.load[subj].includes(cls)) {
-            option.selected = true;
-            select.setAttribute("current-tid", tId);
-            //select.setAttribute("data-current-teacher", tId);
-          }
-          select.appendChild(option);
-          
-          
-        });
-        
-        
-        select.addEventListener('change', (e) => {
-            let prevTid = select.getAttribute("current-tid");
-          if (prevTid){
-            teachers[prevTid].load[subj] = Array.from(new Set(teachers[prevTid].load[subj]));
-            let ind = teachers[prevTid].load[subj].indexOf(cls);
-            teachers[prevTid].load[subj].splice(ind, 1);
-          }
-          if (select.value) {
-            let id = select.value;
-              teachers[id].load[subj].push(cls);
-              teachers[id].load[subj] = Array.from(new Set(teachers[id].load[subj]));
-              select.setAttribute("current-tid", id);
-             }
-          });
-
-        
-
-        teacherTd.appendChild(select);
-        
-        tr.appendChild(subjTd);
-        tr.appendChild(teacherTd);
-        
-        tbody.appendChild(tr);
-        })
-      
-    }
-  
-  save.onclick = async _ =>{
-    await setDoc(teachersRef, teachers);
-    alert("saved!");
+  function setStatus(text, type = "") {
+    statusEl.textContent = text;
+    statusEl.className = type;
   }
+
+  function fatal(text) {
+    setStatus(text, "error");
+    throw new Error(text);
+  }
+
+  const nameOf = id => teachers.get(id)?.name ?? id;
+
+  async function fetchTeachers() {
+    const snap = await getDocsFromServer(teachersCol);
+    return new Map(snap.docs.map(d => [d.id, d.data()]));
+  }
+
+  // every teacher currently holding this subject in this class
+  function holders(map, subj, cls) {
+    return [...map.keys()].filter(id => {
+      const classes = map.get(id).load?.[subj];
+      return Array.isArray(classes) && classes.includes(cls);
+    });
+  }
+
+  function updateButtons() {
+    saveBtn.disabled = discardBtn.disabled = saving || !pending.size;
+    // switching class is blocked until changes are saved or discarded
+    classSelect.disabled = saving || pending.size > 0;
+    list.querySelectorAll("select").forEach(s => s.disabled = saving);
+  }
+
+  function render() {
+    list.innerHTML = "";
+    const cls = classSelect.value;
+    const section = Object.values(sections).find(s => (s.classes ?? []).includes(cls));
+    if (!section) return setStatus(`No section contains ${cls}.`, "error");
+    if (!(section.subjects ?? []).length) return setStatus("This section has no subjects yet.");
+
+    const sorted = [...teachers.keys()].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+
+    section.subjects.forEach(subj => {
+      const current = holders(teachers, subj, cls);
+      const original = current.length > 1 ? "__keep" : current[0] ?? "";
+
+      const row = document.createElement("div");
+      row.className = pending.has(subj) ? "row changed" : "row";
+      const label = document.createElement("label");
+      label.textContent = subj;
+      const select = document.createElement("select");
+      label.append(select);
+
+      if (current.length > 1) select.add(new Option("Several teachers (choose one)", "__keep"));
+      select.add(new Option("None", ""));
+      sorted.forEach(id => select.add(new Option(nameOf(id), id)));
+      select.value = pending.get(subj) ?? original;
+
+      select.onchange = () => {
+        if (select.value === original) pending.delete(subj);
+        else pending.set(subj, select.value);
+        row.classList.toggle("changed", pending.has(subj));
+        setStatus(pending.size ? "Unsaved changes" : "");
+        updateButtons();
+      };
+
+      row.append(label);
+      if (current.length > 1) {
+        const warn = document.createElement("div");
+        warn.className = "warn";
+        warn.textContent = "Currently assigned to: " + current.map(nameOf).join(", ");
+        row.append(warn);
+      }
+      list.append(row);
+    });
+    updateButtons();
+  }
+
+  saveBtn.onclick = async () => {
+    const cls = classSelect.value;
+    saving = true;
+    updateButtons();
+    setStatus("Saving…");
+    try {
+      // re-read so that assignments made elsewhere since page load are also cleared
+      const fresh = await fetchTeachers();
+      const batch = writeBatch(db);
+      pending.forEach((chosen, subj) => {
+        const field = new FieldPath("load", subj);
+        holders(fresh, subj, cls)
+          .filter(id => id !== chosen)
+          .forEach(id => batch.update(doc(teachersCol, id), field, arrayRemove(cls)));
+        if (chosen) batch.update(doc(teachersCol, chosen), field, arrayUnion(cls));
+      });
+      await batch.commit();
+      pending.clear();
+      teachers = await fetchTeachers();
+      render();
+      setStatus("Saved!", "success");
+    } catch (err) {
+      console.error(err);
+      setStatus("Save failed: " + (err.code || err.message), "error");
+    } finally {
+      saving = false;
+      updateButtons();
+    }
+  };
+
+  discardBtn.onclick = () => {
+    pending.clear();
+    setStatus("");
+    render();
+    updateButtons();
+  };
+
+  classSelect.onchange = () => { setStatus(""); render(); };
+
+  window.addEventListener("beforeunload", e => {
+    if (pending.size) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  // ---------- load ----------
+  const user = await new Promise(resolve => {
+    const stop = onAuthStateChanged(auth, u => { resolve(u); queueMicrotask(() => stop()); });
+  });
+  if (!user) {
+    window.location.href = "../signin.html";
+    throw new Error("Not signed in");
+  }
+  const myId = user.email.replace(/@.*/, "");
+
+  let sectionDoc, meSnap;
+  try {
+    [sectionDoc, meSnap, teachers] = await Promise.all([
+      getDoc(doc(db, schoolId, "section")),
+      getDoc(doc(teachersCol, myId)),
+      fetchTeachers()
+    ]);
+  } catch (err) {
+    console.error(err);
+    fatal("Could not load the data (" + (err.code || err.message) + ").");
+  }
+  if (!meSnap.exists()) fatal("Your teacher record was not found.");
+  if (!sectionDoc.exists()) fatal("No sections have been set up.");
+  sections = sectionDoc.data();
+
+  const fm = meSnap.data().role?.fm ?? [];
+  const myClasses = Array.isArray(fm) ? fm : Object.keys(fm);
+  if (!myClasses.length) fatal("You are not a form master of any class.");
+
+  myClasses.forEach(c => classSelect.add(new Option(c, c)));
+  setStatus("");
+  render();
+  updateButtons();
   </script>
 </body>
 </html>
