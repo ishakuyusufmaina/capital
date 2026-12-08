@@ -37,6 +37,7 @@
     .row.changed { border: 2px solid var(--primary); padding: 13px; }
     .row label { display: block; font-weight: 600; overflow-wrap: anywhere; }
     .row select { margin-top: 10px; font-weight: 400; }
+    .link { margin-top: 8px; padding: 6px 10px; font-size: .85rem; color: var(--muted); }
     .warn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; font-size: .85rem; color: var(--warn); background: var(--warn-soft); }
     .actions { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
     .actions > div { max-width: 928px; margin: 0 auto; display: flex; gap: 10px; }
@@ -51,6 +52,7 @@
     <div class="panel">
       <label for="classSelect">Form class</label>
       <select id="classSelect" disabled></select>
+      <button type="button" id="refreshTeachers" class="link">Refresh teacher list</button>
     </div>
     <div id="status" role="status">Loading…</div>
     <div id="list"></div>
@@ -64,7 +66,7 @@
 
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-  import { getFirestore, doc, getDoc, collection, getDocsFromServer, writeBatch, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, collection, query, where, getDocsFromServer, writeBatch, FieldPath, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
 
   const firebaseConfig = {
@@ -88,9 +90,12 @@
         saveBtn = $("save"), discardBtn = $("discard");
 
   let sections = {};
-  let teachers = new Map();      // teacherId -> data
+  let teachers = new Map();      // teacherId -> { name } (cached locally, names only)
+  let holdersBySubj = new Map(); // subject -> [teacherId] for the selected class
   const pending = new Map();     // subject -> teacherId ("" means None)
-  let saving = false;
+  let saving = false, loadToken = 0;
+
+  const CACHE_KEY = "tsm.teachers.v1", CACHE_MS = 12 * 60 * 60 * 1000;
 
   function setStatus(text, type = "") {
     statusEl.textContent = text;
@@ -104,18 +109,32 @@
 
   const nameOf = id => teachers.get(id)?.name ?? id;
 
-  async function fetchTeachers() {
+  // Teacher names only change rarely, so the list is cached; a full read happens
+  // at most once per CACHE_MS (or when "Refresh teacher list" is pressed).
+  async function fetchTeachers(force = false) {
+    if (!force) {
+      try {
+        const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+        if (c && Date.now() - c.t < CACHE_MS && Array.isArray(c.list) && c.list.length)
+          return new Map(c.list.map(([id, name]) => [id, { name }]));
+      } catch {}
+    }
     const snap = await getDocsFromServer(teachersCol);
-    return new Map(snap.docs.map(d => [d.id, d.data()]));
+    const map = new Map(snap.docs.map(d => [d.id, { name: d.data().name ?? d.id }]));
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), list: [...map].map(([id, v]) => [id, v.name]) }));
+    } catch {}
+    return map;
   }
 
-  // every teacher currently holding this subject in this class
-  function holders(map, subj, cls) {
-    return [...map.keys()].filter(id => {
-      const classes = map.get(id).load?.[subj];
-      return Array.isArray(classes) && classes.includes(cls);
-    });
+  // Only the teachers that actually hold this subject in this class are read.
+  async function holdersFor(subj, cls) {
+    const q = query(teachersCol, where(new FieldPath("load", subj), "array-contains", cls));
+    const snap = await getDocsFromServer(q);
+    return snap.docs.map(d => d.id);
   }
+
+  const sectionFor = cls => Object.values(sections).find(s => (s.classes ?? []).includes(cls));
 
   function updateButtons() {
     saveBtn.disabled = discardBtn.disabled = saving || !pending.size;
@@ -127,14 +146,14 @@
   function render() {
     list.innerHTML = "";
     const cls = classSelect.value;
-    const section = Object.values(sections).find(s => (s.classes ?? []).includes(cls));
+    const section = sectionFor(cls);
     if (!section) return setStatus(`No section contains ${cls}.`, "error");
     if (!(section.subjects ?? []).length) return setStatus("This section has no subjects yet.");
 
     const sorted = [...teachers.keys()].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 
     section.subjects.forEach(subj => {
-      const current = holders(teachers, subj, cls);
+      const current = holdersBySubj.get(subj) ?? [];
       const original = current.length > 1 ? "__keep" : current[0] ?? "";
 
       const row = document.createElement("div");
@@ -175,19 +194,24 @@
     updateButtons();
     setStatus("Saving…");
     try {
-      // re-read so that assignments made elsewhere since page load are also cleared
-      const fresh = await fetchTeachers();
+      // re-read current holders of the changed subjects only, so assignments made elsewhere are also cleared
+      const subjects = [...pending.keys()];
+      const fresh = await Promise.all(subjects.map(subj => holdersFor(subj, cls)));
       const batch = writeBatch(db);
-      pending.forEach((chosen, subj) => {
+      subjects.forEach((subj, i) => {
+        const chosen = pending.get(subj);
         const field = new FieldPath("load", subj);
-        holders(fresh, subj, cls)
+        fresh[i]
           .filter(id => id !== chosen)
           .forEach(id => batch.update(doc(teachersCol, id), field, arrayRemove(cls)));
         if (chosen) batch.update(doc(teachersCol, chosen), field, arrayUnion(cls));
       });
       await batch.commit();
+      subjects.forEach(subj => {
+        const chosen = pending.get(subj);
+        holdersBySubj.set(subj, chosen ? [chosen] : []);
+      });
       pending.clear();
-      teachers = await fetchTeachers();
       render();
       setStatus("Saved!", "success");
     } catch (err) {
@@ -199,6 +223,41 @@
     }
   };
 
+  async function loadClass() {
+    const cls = classSelect.value, token = ++loadToken;
+    list.innerHTML = "";
+    holdersBySubj = new Map();
+    const section = sectionFor(cls);
+    if (section && (section.subjects ?? []).length) {
+      setStatus("Loading…");
+      classSelect.disabled = true;
+      try {
+        const res = await Promise.all(section.subjects.map(subj => holdersFor(subj, cls)));
+        if (token !== loadToken) return;
+        section.subjects.forEach((subj, i) => holdersBySubj.set(subj, res[i]));
+        // a holder missing from the cached name list means the cache is stale
+        const ids = res.flat();
+        if (ids.some(id => !teachers.has(id))) teachers = await fetchTeachers(true);
+      } catch (err) {
+        console.error(err);
+        setStatus("Could not load assignments (" + (err.code || err.message) + ").", "error");
+        updateButtons();
+        return;
+      }
+    }
+    setStatus("");
+    render();
+  }
+
+  $("refreshTeachers").onclick = async () => {
+    try {
+      teachers = await fetchTeachers(true);
+      render();
+    } catch (err) {
+      setStatus("Could not refresh (" + (err.code || err.message) + ").", "error");
+    }
+  };
+
   discardBtn.onclick = () => {
     pending.clear();
     setStatus("");
@@ -206,7 +265,7 @@
     updateButtons();
   };
 
-  classSelect.onchange = () => { setStatus(""); render(); };
+  classSelect.onchange = () => loadClass();
 
   window.addEventListener("beforeunload", e => {
     if (pending.size) { e.preventDefault(); e.returnValue = ""; }
@@ -242,8 +301,7 @@
   if (!myClasses.length) fatal("You are not a form master of any class.");
 
   myClasses.forEach(c => classSelect.add(new Option(c, c)));
-  setStatus("");
-  render();
+  await loadClass();
   updateButtons();
   </script>
 </body>
