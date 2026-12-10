@@ -103,6 +103,29 @@ const firebaseConfig = {
   
    var students;
   const terms = ["first term", "second term", "third term"];
+  const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+
+  // Same key format used by resumption.html when saving dates
+  function resKey(year, term) {
+    return String(year).replaceAll(" ", "").replaceAll("/", "").replaceAll(",", "") + "_" + term;
+  }
+
+  // "2026-09-07" -> {day: 7, month: "SEPTEMBER", year: 2026}, or null if not set/invalid
+  function parseResumption(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return null;
+    return { day: Number(m[3]), month: MONTHS[Number(m[2]) - 1], year: Number(m[1]) };
+  }
+
+  function ordinalSuffix(n) {
+    if (n % 100 >= 11 && n % 100 <= 13) return "th";
+    return { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
+  }
+
+  function resumptionHtml(r) {
+    if (!r) return "TO BE ANNOUNCED";
+    return `${r.day}<sup>${ordinalSuffix(r.day)}</sup> ${r.month}, ${r.year}`;
+  }
   
   let sessionsRef = doc(db, schoolId, "sessions");
   let sessionsDoc = await getDoc(sessionsRef);
@@ -264,6 +287,17 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
     const metaDoc = await getDoc(metaRef);
     if (metaDoc.exists())
     publish.innerHTML = "Published";
+
+    // resumption date for this session + term (set in resumption.html)
+    let resumption = null;
+    try {
+      const resDoc = await getDoc(doc(db, schoolId, "resumption"));
+      if (resDoc.exists()) {
+        resumption = parseResumption(resDoc.data()[resKey(sessionSelect.value.split(",")[0], termIndex)]);
+      }
+    } catch (e) {
+      console.error("Could not load resumption date:", e.message);
+    }
     
 
     students.forEach(student=>{     
@@ -361,7 +395,7 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       </tr>
       <tr>    
       <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>7<sup>th</sup> SEPTEMBER, 2026</time></strong></td>
+      <td>RESUMPTION: <strong><time>${resumptionHtml(resumption)}</time></strong></td>
       </tr>
       <tr>
       <td>NO: IN CLASS: ${students.length>50? 50 : students.length}</td>      
@@ -388,7 +422,7 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       std.result.position = std.position;
       std.result.predefinedAsms = predefinedAsms;
       std.result.predefinedExam = scoreSheetConfig.exam;
-      std.result.resumption = {day: 5, month: "JANUARY", year: 2026};
+      std.result.resumption = resumption;
       let subjects = std.subjects??{};
       let subjKeys = Object.keys(subjects).sort();
       let stdReg = std.religion;
