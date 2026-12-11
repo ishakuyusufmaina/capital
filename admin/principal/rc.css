@@ -1,383 +1,312 @@
-/* ==========================================================
-   Report card — premium stationery style
-   Navy ink, school blue, brass hairlines, serif letterhead.
-   Class names, IDs and DOM structure are unchanged.
-   ========================================================== */
-
-:root {
-  --ink: #0d2740;
-  --brand: #007dbb;
-  --brass: #a8863a;
-  --mist: #f4f7fa;
-  --rule: #dbe3ea;
-  --muted: #5f7183;
-  --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --sans: 'Public Sans', 'Segoe UI', Tahoma, Arial, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-body {
-  margin: 0;
-  padding: 24px 12px 48px;
-  background: #e8edf2;
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.n, .c { display: none; }
-
-/* ---------- Screen controls ---------- */
-
-h1 {
-  margin: 0 0 16px;
-  text-align: center;
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 1.25;
-}
-h1 a {
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--brand);
-  text-decoration: none;
-}
-div.no-print { text-align: center; }
-
-.select-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-  max-width: 210mm;
-  margin: 0 auto 22px;
-}
-select {
-  flex: 1 1 220px;
-  padding: 11px 14px;
-  border: 1px solid #c5d1dc;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--ink);
-  font: 500 16px var(--sans);
-  text-align: center;
-  text-align-last: center;
-  cursor: pointer;
-}
-button {
-  margin: 0 4px;
-  padding: 11px 22px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ink);
-  color: #fff;
-  font: 600 14px var(--sans);
-  cursor: pointer;
-  transition: background-color .15s;
-}
-button:hover { background: #1d4166; }
-#publish { background: var(--brand); }
-#publish:hover { background: #0a6c9f; }
-select:focus-visible,
-button:focus-visible {
-  outline: 3px solid rgba(0, 125, 187, .4);
-  outline-offset: 2px;
-}
-
-/* ---------- Card (paper sheet) ---------- */
-
-#container > hr { display: none; }
-
-.table-container {
-  position: relative;
-  width: 100%;
-  max-width: 210mm;
-  margin: 0 auto 28px;
-  padding: 12mm 12mm 8mm;
-  overflow-x: auto;
-  background: #fff;
-  border: 1px solid var(--ink);
-  outline: 1px solid var(--brass);
-  outline-offset: -7px;
-  box-shadow: 0 1px 2px rgba(13, 39, 64, .08), 0 18px 40px -14px rgba(13, 39, 64, .28);
-}
-
-.table-container > table {
-  width: 100%;
-  min-width: 560px;
-  margin: 0;
-  border-collapse: collapse;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-caption {
-  caption-side: top;
-  padding: 0 0 14px;
-  text-align: left;
-}
-
-/* ---------- Letterhead ---------- */
-
-header {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 112px;
-  padding: 0 100px;
-  text-align: center;
-}
-h2 {
-  margin: 0 0 6px;
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: 24px;
-  line-height: 1.15;
-  letter-spacing: .03em;
-  color: var(--ink);
-}
-address {
-  font-style: normal;
-  font-size: 10.5px;
-  line-height: 1.6;
-  letter-spacing: .05em;
-  color: var(--muted);
-}
-address i {
-  font-style: normal;
-  text-transform: lowercase;
-  letter-spacing: .02em;
-  color: var(--brand);
-}
-
-/* pupil photo: shown on print only (as before) */
-header > img {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: block;
-  visibility: hidden;
-  width: 88px;
-  height: 108px;
-  padding: 3px;
-  object-fit: cover;
-  background: #fff;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-}
-
-#logo-container {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  height: 96px;
-  margin-top: 4px;
-}
-.logo {
-  position: relative;
-  z-index: 100;
-  width: 92px;
-  height: 92px;
-  padding-right: 10px;
-  object-fit: contain;
-  background: #fff;
-}
-#top-hl, #bottom-hl {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  border: 0;
-}
-#top-hl { bottom: 34px; height: 4px; background: var(--ink); }
-#bottom-hl { bottom: 26px; height: 1.5px; background: var(--brass); }
-#p {
-  position: absolute;
-  right: 0;
-  bottom: 44px;
-  z-index: 2;
-  text-align: right;
-  font-size: 10.5px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-
-h3 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin: 18px 0 14px;
-  font-family: var(--serif);
-  font-weight: 500;
-  font-size: 15px;
-  letter-spacing: .32em;
-  color: var(--ink);
-}
-h3::before, h3::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--rule);
-}
-
-/* ---------- Pupil details ---------- */
-
-.student-info-table {
-  width: 100%;
-  margin: 0;
-  table-layout: fixed;
-  border-collapse: collapse;
-  border: 1px solid var(--rule);
-  font-size: 12px;
-  letter-spacing: .02em;
-  text-transform: uppercase;
-}
-.student-info-table td {
-  width: 50%;
-  padding: 7px 12px;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  background: #fff;
-  color: var(--ink);
-  font-weight: 600;
-  text-align: left;
-}
-.student-info-table td + td { border-left: 1px solid var(--rule); }
-.student-info-table tr:last-child td { border-bottom: 0; }
-.student-info-table .k {
-  margin-right: .55em;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: .08em;
-  color: var(--muted);
-}
-.student-info-table .std-name td {
-  background: var(--mist);
-  border-bottom: 2px solid var(--ink);
-  font-family: var(--serif);
-  font-size: 16px;
-  letter-spacing: .03em;
-}
-.student-info-table .std-name .k { font-family: var(--sans); }
-
-/* ---------- Results ---------- */
-
-.table-container th {
-  padding: 9px 8px;
-  border: 0;
-  border-right: 1px solid rgba(255, 255, 255, .14);
-  background: var(--ink);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-align: center;
-}
-.table-container th:first-child { padding-left: 12px; text-align: left; }
-.table-container th:last-child { border-right: 0; text-align: left; }
-
-:is(.table-container > table > tr, .table-container > table > tbody > tr) > td {
-  padding: 8px;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  text-align: center;
-  vertical-align: middle;
-}
-:is(.table-container > table > tr, .table-container > table > tbody > tr) > td:first-child {
-  padding-left: 12px;
-  font-weight: 600;
-  letter-spacing: .01em;
-  text-align: left;
-}
-:is(.table-container > table > tr, .table-container > table > tbody > tr) > td:nth-last-child(3) {
-  font-weight: 700;
-}
-:is(.table-container > table > tr, .table-container > table > tbody > tr) > td:nth-last-child(2) {
-  font-weight: 700;
-  color: var(--brand);
-}
-:is(.table-container > table > tr, .table-container > table > tbody > tr) > td:last-child {
-  color: var(--muted);
-  text-align: left;
-}
-.table-container > table > tr:nth-of-type(even) > td { background: var(--mist); }
-
-@media (hover: hover) {
-  .table-container > table > tr:hover > td { background: #e6f2f9; }
-}
-
-/* ---------- Summary, comment, stamp ---------- */
-
-.rfooter {
-  min-height: 128px;
-  margin: 0;
-  padding: 14px 140px 16px 12px;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.9;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
+  /* Apply handwriting font to a class or the body */
 .comment {
   font-family: 'Patrick Hand', cursive;
-  font-size: 1.4rem;
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #1f3d7a;
+  font-size: 1.5rem; /* adjust as needed */
+  line-height: 1.5;
 }
-#stamp {
-  position: absolute;
-  right: 40px;
-  bottom: 40px;
-  z-index: 100;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  object-fit: cover;
-  mix-blend-mode: multiply;
+     .student-info-table * {
+     border: none;
+     }
+  .student-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  
 }
-.powered {
-  margin: 10px 0 0;
-  text-align: right;
-  font-size: 10.5px;
-  letter-spacing: .04em;
-  color: #8c9aa8;
+
+  
+.student-info-table th {
+//  background-color: #f9f9f9;
+  width: 20%;
 }
-.powered strong { font-weight: 600; color: var(--muted); }
 
-/* ---------- Print ---------- */
+.student-info-table td {
+  width: 30%;
+  text-align: left;
+}
 
-@page { margin: 8mm; }
-
-@media print {
-  body { padding: 0; background: #fff; }
-  .no-print { display: none !important; }
-
-  .table-container {
-    max-width: none;
-    margin: 0;
-    padding: 9mm 10mm 6mm;
-    overflow: visible;
-    box-shadow: none;
+     .student-info-table.std-name {
+    
+      border-top: 1px solid black;
+       border-top-radius: 25px;
+   }
+.std-name,  .std-name > th{
+    background: white;
+    color: black;
+    
   }
-  .table-container ~ .table-container { break-before: page; }
-  .table-container > table { min-width: 0; }
-  tr { break-inside: avoid; }
-  header > img { visibility: visible; }
+
+  .std-name>td {
+    border-bottom: 1px solid black;
+    background-color: white;
+    color:black;
+    font-weight: bolder;
+    text-align: center;
+        
+  }
+    
+
+
+
+  
+  .rfooter {
+     border-bottom: 1px solid black;
+  }
+  .powered {
+    postion: absolute;
+    bottom: 0px;
+    color: indianred;
+    text-align: right;
+    font-size: 12px;
+    right: 0;
+    font-style: italic;
+  }
+  *{
+    box-sizing: border-box;
+  }
+ table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  //box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+   
 }
+
+th,
+td {
+  border: 1px solid #ddd;
+  padding: 6px;
+  text-align: center;
+}
+
+  table td:first-child,
+table th:first-child {
+ 
+}
+
+.vertical-header-table .thead th.subject {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  background: #004080;
+  color: white;
+  height: 150px;
+  vertical-align: center;
+  text-transform: uppercase;
+  text-align: left;
+  border: 1px solid grey;
+}
+  #gtotal, #position {
+    writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  
+  height: 150px;
+  vertical-align: center;
+    text-transform: uppercase;
+  text-align: left;
+  }
+
+ tbody tr:nth-child(even) {
+//  background-color: #f9f9f9;
+}
+
+ tbody tr:hover {
+  background-color: #eef;
+   color: black;
+}
+
+  body {
+    //  background-color: #121212;
+  //    color: #ffffff;
+      font-family: Arial, sans-serif;
+      padding: 10px;
+    }
+  select {
+ //   background-color: #121212;
+   //   color: #ffffff;
+      font-family: Arial, sans-serif;
+  }
+  
+  
+      button {
+      padding: 6px 12px;
+      background-color: #333;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #555;
+    }
+
+    table {
+      width: fit-content;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td{
+      padding: 2px;
+      border: 1px solid #007dbb;
+      text-align: center;
+    }
+ h1, .save-container {
+ //   display: inline-block;
+text-align: center;
+    
+  }
+ 
+ 
+   .select-container, .table-container {
+    text-align: center;
+    margin: auto;
+    padding: 3px;
+    //border: 1px solid white;
+    width: 100%;
+    overflow-x: auto;
+     position: relative;
+  }
+ 
+ 
+ select {
+  //  background-color: #121212;
+ //     color: #ffffff;
+      font-family: Arial, sans-serif;
+   //   border: none;
+    font-size: 24px;
+    text-align: center;
+    width: 100%;
+    display: inline-block;
+  }
+    
+  hr {
+    border: 0;
+    height: 4px;
+    background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(200, 200, 200, 0.75), rgba(0, 0, 0, 0));
+}
+
+
+.logo {
+   // border-radius: 50%;
+    height: 100px;
+    width:100px;
+  position: relative;
+   
+    z-index: 100;
+    
+  }
+  
+    #stamp {
+    //border-radius: 50%;
+    height: 100px;
+    width: 100px;
+  position: absolute;
+   bottom: 10px;
+   right:100px;
+    z-index: 100;
+    
+    
+  }
+  #logo-container {
+   // height: 120px;
+ //   width: 100%;
+   // border-bottom: 1px solid black;
+    position: relative;
+  }
+  
+  #top-hl, #bottom-hl {
+    border: 8px solid #007dbb;
+    position: absolute;
+    width: calc(100%);
+    left: 0;
+    bottom: 40px;
+    z-index: 1;
+    height: 0;
+  }
+  #p{
+    position: absolute;
+    bottom: 60px;
+    right: 30px;
+    text-align: left;
+    font-size: 10px;
+    
+  }
+  
+  #bottom-hl {
+ 
+    position: absolute;
+    width: calc(100% );
+    left: 0;
+    bottom: 20px;
+  }
+  
+  tr:nth-child(1) {
+   // padding: 0.7rem;
+     // background-color: #007dbb;
+    //  color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 1rem;
+  }
+.table-container {
+  border: 2px solid #007dbb;
+}
+  @media print {
+    hr {
+      page-break-after: always;
+    }
+    .no-print {
+      display: none;
+    }
+   table, .table-container, .table-container > *{
+      margin: auto;
+    }
+    
+    .table-container > * {
+    //  color: black;
+      //text-transform: uppercase;
+    }
+
+    .logo {
+      border-radius: 0%;
+    }
+     
+    .stamp {
+    
+  
+      
+    
+    
+  }
+
+    
+    
+    table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+table th, table td {
+  padding: 2px;
+  text-align: left;
+  
+//border: 1px solid #ccc;
+}
+
+table tr:nth-child(even) {
+  //background-color: #f2f2f2;
+}
+
+table tr:nth-child(odd) {
+ // background-color: #ffffff;
+}
+    table td {
+  white-space: nowrap;
+      word-break: keep-all;
+    }
+
+  }
+
+  .n, .c {
+    display: none;
+  }
