@@ -5,7 +5,9 @@
   <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Include this in the <head> of your HTML -->
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Patrick+Hand&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="rc.css" rel="stylesheet">
 
   <script src="rc/rc.js"></script>
@@ -352,65 +354,23 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
     students.forEach(std=>{
      // console.log(std.religion);
       std.result = {};
-      if (std.picURL) std.pic = optimizeCloudinaryUrl(std.picURL)
-      else std.pic = "std.jpg";
+
       let cls = classSelect.value.toLowerCase()[0];      
       let reportCard = document.createElement("table");
+      reportCard.className = "rc-results";
       reportCard.innerHTML = `
-      <caption>
-      <header>
-       <img src="${std.pic}">
-      <h2>${schoolName.toUpperCase()}</h2>
-      <address>
-      PMB 1017, GOMBOLE ROAD, G.R.A, MAIDUGURI, BORNO STATE
-      <br>
-      <i>maiduguricapitalschool@yahoo.com</i>
-      </address>
-      </header>
-      <div id="logo-container">
-      <small id="p">
-      H/Master: 08061717939
-      <br>
-      Principal: 08036410712
-      <br>
-      Bursar: 08033986802
-      </small>
-
-      <div id="top-hl">
-      </div>
-      <div id="bottom-hl">     
-      </div>
-      <img class="logo" src="../../logo.jpg" >
-      </div>
-      <h3>TERMINAL REPORT</h3>
-      <table class="student-info-table">
-      
-      <tr class="std-name">          
-        <td>NAME: ${std.name.toUpperCase()}</td>
-        <td>GENDER: ${std.gender}</td>
-      </tr>
-      <tr>
-      <td>TERM: ${sessionSelect.value.split(",")[1]}</td>
-      <td>CLASS: ${classSelect.value}</td>
-      </tr>
-      <tr>    
-      <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>${resumptionHtml(resumption)}</time></strong></td>
-      </tr>
-      <tr>
-      <td>NO: IN CLASS: ${students.length>50? 50 : students.length}</td>      
-      <td>POSITION: ${toSuperscriptOrdinal(Number(std.position)>50? 50 : Number(std.position))}</td>
-      </tr>
-      </table>   
-      </caption>
-      <tr>
-      <th>SUBJECT</th>${
-          getAsmHeads(predefinedAsms, scoreSheetConfig.exam)
-      }
-      <th>GRADE</th>
-      <th>REMARK</th>
-      </tr>
+      <thead>
+        <tr>
+          <th>Subject</th>${
+            getAsmHeads(predefinedAsms, scoreSheetConfig.exam)
+          }
+          <th>Grade</th>
+          <th>Remark</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
       `;
+      const tbody = reportCard.tBodies[0];
       
       std.result.name = std.name;
       std.result.gender = std.gender;
@@ -481,7 +441,7 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
         let exam = subjects[subj][termIndex].exam;
         std.result.subjects[subj] = {name: subjects[subj][termIndex].subject, score: scores, exam, total};
        std.result.scoreInterps = scoreInterpretations;
-        reportCard.appendChild(row);
+        tbody.appendChild(row);
       });
       
       const comnt = comment(std.score/std.sc, averageInterps);
@@ -491,26 +451,18 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       let wrapper = document.createElement("div");
       let hr = document.createElement("hr");
       wrapper.className = "table-container";
-      //wrapper.innerHTML = '<img class="stamp" src="../../stamp.jpg">'
+      wrapper.innerHTML = cardHeadHtml({
+        name: std.name.toUpperCase(),
+        gender: std.gender,
+        term: sessionSelect.value.split(",")[1].trim(),
+        cls: classSelect.value,
+        session: sessionSelect.value.split(",")[0],
+        resumption: resumptionHtml(resumption),
+        count: students.length>50? 50 : students.length,
+        position: ordinalHtml(Number(std.position)>50? 50 : Number(std.position))
+      });
       wrapper.appendChild(reportCard);
-      let p = document.createElement("p");
-      p.innerHTML = `
-      TOTAL SCORE: ${std.score}<br>
-      AVERAGE SCORE: ${tosf(std.score/std.sc, 4)}
-      <br>
-      
-      V. PRINCIPAL COMMENT: <strong class="comment">${comnt}</strong>
-    <img id="stamp" src="stamp.png">
-      `;
-      wrapper.append(p);
-      p.classList.add("rfooter");
-      p = document.createElement("p");
-      p.innerHTML = `
-      Powered by <strong>mainafly.com</strong>
-      
-      `;
-      wrapper.append(p);
-      p.classList.add("powered");
+      wrapper.insertAdjacentHTML("beforeend", cardFootHtml(std, comnt, "V. Principal comment"));
       container.append(hr, wrapper);
     });
     
@@ -641,52 +593,10 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
     students.forEach(std=>{
      // console.log(std.religion);
       let reportCard = document.createElement("table");
-            reportCard.innerHTML = `
-      <caption>
-      <header>
-      <h2>${schoolName.toUpperCase()}</h2>
-      <address>
-      PMB 1017, GOMBOLE ROAD, G.R.A, MAIDUGURI, BORNO STATE
-      <br>
-      <i>maiduguricapitalschool@yahoo.com</i>
-      </address>
-      </header>
-      <div id="logo-container">
-      <small id="p">
-      H/Master: 08061717939
-      <br>
-      Principal: 08036410712
-      <br>
-      Bursar: 08033986802
-      </small>
-
-      <div id="top-hl">
-      </div>
-      <div id="bottom-hl">     
-      </div>
-      <img class="logo" src="../../logo.jpg">
-      </div>
-      <h3>TERMINAL REPORT</h3>
-      <table class="student-info-table">
-      <tr class="std-name">      
-        <td>NAME OF PUPIL: ${std.name.toUpperCase()}</td>
-        <td>GENDER: ${std.gender}</td>
-      </tr>
-      <tr>
-      <td>TERM: ${sessionSelect.value.split(",")[1]}</td>
-      <td>CLASS: ${classSelect.value}</td>
-      </tr>
-      <tr>    
-      <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>8<sup>th</sup> SEPTEMBER, 2025</time></strong></td>
-      </tr>
-      <tr>
-      <td>NO: IN CLASS: ${students.length}</td>      
-      <td style="font-weight:bolder">POSITION: ${toSuperscriptOrdinal(Number(std.position))}</td>
-      </tr>
-      </table>   
-      </caption>
-      <tr>  
+      reportCard.className = "rc-results";
+      reportCard.innerHTML = `
+      <thead>
+        <tr>
           <th>Subject</th>
           <th>Test</th>
           <th>Exam</th>
@@ -694,7 +604,10 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
           <th>Grade</th>
           <th>Remark</th>
         </tr>
+      </thead>
+      <tbody></tbody>
       `;
+      const tbody = reportCard.tBodies[0];
       let subjects = std.subjects;
       let stdReg = std.religion;
       if (!stdReg) {
@@ -719,34 +632,27 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
         <td>${grade(t1+t2+t3, Number(subjects[subj][termIndex].exam))}</td>
         <td>${remark(t1+t2+t3, Number(subjects[subj][termIndex].exam))}</td>
         `;
-        reportCard.appendChild(row);
+        tbody.appendChild(row);
       }//);
     const comnt = comment(std.score/std.sc, averageInterps);
       
       let wrapper = document.createElement("div");
       let hr = document.createElement("hr");
       wrapper.className = "table-container";
-      //wrapper.innerHTML = '<img class="stamp" src="../../stamp.jpg">'
+      wrapper.innerHTML = cardHeadHtml({
+        nameLabel: "Name of pupil",
+        name: std.name.toUpperCase(),
+        gender: std.gender,
+        term: sessionSelect.value.split(",")[1].trim(),
+        cls: classSelect.value,
+        session: sessionSelect.value.split(",")[0],
+        resumption: "8<sup>th</sup> SEPTEMBER, 2025",
+        count: students.length,
+        position: ordinalHtml(Number(std.position))
+      });
       wrapper.appendChild(reportCard);
-      let p = document.createElement("p");
-      p.innerHTML = `
-      TOTAL SCORE: ${std.score}<br>
-      AVERAGE SCORE: ${tosf(std.score/std.sc, 4)}
-      <br>
-      
-      HEAD MASTER COMMENT: <strong class="comment">${comnt}</strong>
-    <img id="stamp" src="stamp.png">
-      `;
-      wrapper.append(p);
-      p.classList.add("rfooter");
-      p = document.createElement("p");
-      p.innerHTML = `
-      Powered by <strong>mainafly.com</strong>
-      
-      `;
-      wrapper.append(p);
-      p.classList.add("powered");
-container.append(hr, wrapper);
+      wrapper.insertAdjacentHTML("beforeend", cardFootHtml(std, comnt, "Head master comment"));
+      container.append(hr, wrapper);
     });
         function remark(test, exam){
       let total = test+exam;
@@ -786,6 +692,66 @@ container.append(hr, wrapper);
     window.print();
   }*/
   
+  // ---- report-card markup shared by the current and the legacy (2024) renderers ----
+  function ordinalHtml(n) {
+    return `${n}<sup>${ordinalSuffix(n)}</sup>`;
+  }
+
+  function cardHeadHtml(d) {
+    const field = (cls, label, value) =>
+      `<div class="f ${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+    return `
+    <header class="rc-letterhead" id="logo-container">
+      <img class="logo" src="../../logo.jpg" alt="${schoolName} logo">
+      <div class="rc-school">
+        <h2>${schoolName.toUpperCase()}</h2>
+        <address>
+          PMB 1017, GOMBOLE ROAD, G.R.A, MAIDUGURI, BORNO STATE
+          <br>
+          <i>maiduguricapitalschool@yahoo.com</i>
+          <br><i>maiduguricapitalschool.com</i>
+        </address>
+      </div>
+      <small id="p" class="rc-contacts">
+        H/Master: 08061717939<br>
+        Principal: 08036410712<br>
+        Bursar: 08033986802
+      </small>
+    </header>
+    <div class="rc-rules" aria-hidden="true">
+      <div id="top-hl"></div>
+      <div id="bottom-hl"></div>
+    </div>
+    <h3 class="rc-title">Terminal Report</h3>
+    <dl class="student-info-table rc-info">
+      ${field("std-name", d.nameLabel || "Name", d.name)}
+      ${field("", "Gender", d.gender)}
+      ${field("", "Class", d.cls)}
+      ${field("term", "Term", d.term)}
+      ${field("", "Session", d.session)}
+      ${field("", "No. in class", d.count)}
+      ${field("pos", "Position", d.position)}
+      ${field("", "Resumption", `<time>${d.resumption}</time>`)}
+    </dl>`;
+  }
+
+  function cardFootHtml(std, comnt, commentLabel) {
+    return `
+    <section class="rfooter rc-summary">
+      <dl class="rc-stats">
+        <div><dt>Total score</dt><dd>${std.score}</dd></div>
+        <div><dt>Average score</dt><dd>${tosf(std.score/std.sc, 4)}</dd></div>
+      </dl>
+      <div class="rc-remark">
+        <span class="rc-label">${commentLabel}</span>
+        <strong class="comment">${comnt}</strong>
+      </div>
+      <img id="stamp" class="stamp" src="stamp.png" alt="School stamp">
+    </section>
+    <p class="powered">Powered by <strong>mainafly.com</strong></p>`;
+  }
+
+
   function getAsmHeads(asms, examTotal){
     /*
     [{name, subtotal}, ..]
@@ -944,42 +910,6 @@ const email = auth.currentUser.email;
 }
   </script>
   
-<style>
 
-
- .student-info-table {
-   text-transform: uppercase;
- }
-  
-h2 {
-  font-size: 30px;
-}
-  
-  header {
-    position: relative;
-  } 
-  header > img {
-    position: absolute;
-    
-    left: 0;
-    top: 0;
-  }
-header > img {
-    display: block;
-  visibility: hidden;
-    
-    max-width: 100px;
-    max-height: 120px;
-  border: 2px solid #e5e7eb; /* light gray */
-  border-radius: 12px;
-  padding: 4px;
-}
-  
-  @media print {
-      header > img {
-    visibility: visible;
-  }
-  }
-  </style>
 </body>
 </html>
