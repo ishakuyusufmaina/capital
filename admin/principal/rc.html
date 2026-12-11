@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Include this in the <head> of your HTML -->
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="rc.css" rel="stylesheet">
 
   <script src="rc/rc.js"></script>
@@ -386,20 +389,20 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       <table class="student-info-table">
       
       <tr class="std-name">          
-        <td>NAME: ${std.name.toUpperCase()}</td>
-        <td>GENDER: ${std.gender}</td>
+        <td><span class="k">NAME</span> ${std.name.toUpperCase()}</td>
+        <td><span class="k">GENDER</span> ${std.gender}</td>
       </tr>
       <tr>
-      <td>TERM: ${sessionSelect.value.split(",")[1]}</td>
-      <td>CLASS: ${classSelect.value}</td>
+      <td><span class="k">TERM</span> ${sessionSelect.value.split(",")[1]}</td>
+      <td><span class="k">CLASS</span> ${classSelect.value}</td>
       </tr>
       <tr>    
-      <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>${resumptionHtml(resumption)}</time></strong></td>
+      <td><span class="k">SESSION</span> ${sessionSelect.value.split(",")[0]}</td>
+      <td><span class="k">RESUMPTION</span> <strong><time>${resumptionHtml(resumption)}</time></strong></td>
       </tr>
       <tr>
-      <td>NO: IN CLASS: ${students.length>50? 50 : students.length}</td>      
-      <td>POSITION: ${toSuperscriptOrdinal(Number(std.position)>50? 50 : Number(std.position))}</td>
+      <td><span class="k">NO. IN CLASS</span> ${students.length>50? 50 : students.length}</td>      
+      <td><span class="k">POSITION</span> ${toSuperscriptOrdinal(Number(std.position)>50? 50 : Number(std.position))}</td>
       </tr>
       </table>   
       </caption>
@@ -669,20 +672,20 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       <h3>TERMINAL REPORT</h3>
       <table class="student-info-table">
       <tr class="std-name">      
-        <td>NAME OF PUPIL: ${std.name.toUpperCase()}</td>
-        <td>GENDER: ${std.gender}</td>
+        <td><span class="k">NAME OF PUPIL</span> ${std.name.toUpperCase()}</td>
+        <td><span class="k">GENDER</span> ${std.gender}</td>
       </tr>
       <tr>
-      <td>TERM: ${sessionSelect.value.split(",")[1]}</td>
-      <td>CLASS: ${classSelect.value}</td>
+      <td><span class="k">TERM</span> ${sessionSelect.value.split(",")[1]}</td>
+      <td><span class="k">CLASS</span> ${classSelect.value}</td>
       </tr>
       <tr>    
-      <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>8<sup>th</sup> SEPTEMBER, 2025</time></strong></td>
+      <td><span class="k">SESSION</span> ${sessionSelect.value.split(",")[0]}</td>
+      <td><span class="k">RESUMPTION</span> <strong><time>8<sup>th</sup> SEPTEMBER, 2025</time></strong></td>
       </tr>
       <tr>
-      <td>NO: IN CLASS: ${students.length}</td>      
-      <td style="font-weight:bolder">POSITION: ${toSuperscriptOrdinal(Number(std.position))}</td>
+      <td><span class="k">NO. IN CLASS</span> ${students.length}</td>      
+      <td style="font-weight:bolder"><span class="k">POSITION</span> ${toSuperscriptOrdinal(Number(std.position))}</td>
       </tr>
       </table>   
       </caption>
@@ -944,42 +947,5 @@ const email = auth.currentUser.email;
 }
   </script>
   
-<style>
-
-
- .student-info-table {
-   text-transform: uppercase;
- }
-  
-h2 {
-  font-size: 30px;
-}
-  
-  header {
-    position: relative;
-  } 
-  header > img {
-    position: absolute;
-    
-    left: 0;
-    top: 0;
-  }
-header > img {
-    display: block;
-  visibility: hidden;
-    
-    max-width: 100px;
-    max-height: 120px;
-  border: 2px solid #e5e7eb; /* light gray */
-  border-radius: 12px;
-  padding: 4px;
-}
-  
-  @media print {
-      header > img {
-    visibility: visible;
-  }
-  }
-  </style>
 </body>
 </html>
