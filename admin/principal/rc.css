@@ -1,359 +1,312 @@
-/* ==========================================================================
-   Maiduguri Capital School - terminal report card
-   Brand: school blue #007dbb and navy #004080 (as in the original), on white.
-   Use together with rc.html: the markup it builds relies on the .rc-* classes.
-   ========================================================================== */
-
-:root {
-  --brand: #007dbb;
-  --brand-deep: #004080;
-  --ink: #16263a;
-  --muted: #5a6b7d;
-  --line: #cfe0ec;
-  --wash: #f1f7fb;
-  --display: 'Cormorant Garamond', Baskerville, Georgia, serif;
-  --text: 'Source Sans 3', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  --hand: 'Patrick Hand', cursive;
+  /* Apply handwriting font to a class or the body */
+.comment {
+  font-family: 'Patrick Hand', cursive;
+  font-size: 1.5rem; /* adjust as needed */
+  line-height: 1.5;
 }
-
-* { box-sizing: border-box; }
-
-html {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-body {
-  margin: 0;
-  padding: 20px 12px 56px;
-  background: #e7edf2;
-  color: var(--ink);
-  font: 400 14px/1.45 var(--text);
-}
-
-sup { font-size: .65em; line-height: 0; }
-
-/* ---------- screen controls (hidden when printing) ---------- */
-
-h1 {
-  margin: 4px 0 18px;
-  text-align: center;
-  font: 700 34px/1.1 var(--display);
-  color: var(--brand-deep);
-}
-h1 a { font: 600 14px var(--text); color: var(--brand); text-decoration: none; }
-h1 a:hover { text-decoration: underline; }
-
-.select-container {
-  display: flex;
-  gap: 12px;
-  max-width: 210mm;
-  margin: 0 auto 22px;
-}
-
-select {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  font: 600 16px var(--text);
-  color: var(--ink);
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-button {
-  padding: 10px 22px;
-  font: 600 15px var(--text);
-  color: #fff;
-  background: var(--brand-deep);
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-button:hover { background: var(--brand); }
-
-select:focus-visible,
-button:focus-visible {
-  outline: 3px solid rgba(0, 125, 187, .4);
-  outline-offset: 2px;
-}
-
-#container + .no-print {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  max-width: 210mm;
-  margin: 0 auto;
-}
-
-/* ---------- the sheet ---------- */
-
-/* JS adds an <hr> before every card; spacing and page breaks are set on the card instead. */
-hr { display: none; }
-
-.table-container {
-  position: relative;
-  max-width: 210mm;
-  margin: 0 auto 28px;
-  padding: 24px 28px 18px;
-  overflow-x: auto;
-  background: #fff;
-  border: 2px solid var(--brand);
-  box-shadow: 0 1px 2px rgba(0, 40, 80, .08), 0 14px 34px -14px rgba(0, 40, 80, .28);
-}
-
-/* fine inner keyline */
-.table-container::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(0, 125, 187, .3);
-  pointer-events: none;
-}
-
-/* ---------- letterhead ---------- */
-
-.rc-letterhead {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) 120px;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo {
-  width: 92px;
-  height: 92px;
-  object-fit: contain;
-  border-radius: 0;
-}
-
-.rc-school { text-align: center; }
-
-.rc-school h2 {
-  margin: 0 0 5px;
-  font: 700 29px/1.05 var(--display);
-  letter-spacing: .05em;
-  text-wrap: balance;
-  color: var(--brand-deep);
-}
-
-address {
-  font-style: normal;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-address i { color: var(--brand); font-weight: 600; }
-
-.rc-contacts {
-  justify-self: end;
-  font-size: 11.5px;
-  line-height: 1.6;
-  text-align: right;
-  white-space: nowrap;
-}
-
-/* the school's double rule */
-.rc-rules { margin: 12px 0 14px; }
-#top-hl { border-top: 5px solid var(--brand); }
-#bottom-hl { margin-top: 3px; border-top: 2px solid var(--brand-deep); }
-
-.rc-title {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 14px;
-  font: 700 24px/1 var(--display);
-  letter-spacing: .06em;
-  color: var(--brand-deep);
-}
-.rc-title::before,
-.rc-title::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-
-/* ---------- pupil details ---------- */
-
-.rc-info {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0 0 16px;
-  border-top: 1px solid var(--line);
-}
-.rc-info .f {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--line);
-}
-.rc-info dt { flex: none; font-size: 12px; color: var(--muted); }
-.rc-info dd { margin: 0; font-weight: 600; }
-
-.rc-info .std-name {
-  grid-column: span 2;
-  background: var(--wash);
-  box-shadow: inset 4px 0 0 var(--brand);
-}
-.rc-info .std-name dd {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: .03em;
-  color: var(--brand-deep);
-}
-.rc-info .term dd { text-transform: capitalize; }
-.rc-info .pos dd { font-weight: 700; color: var(--brand-deep); }
-
-/* ---------- results ---------- */
-
-.rc-results {
+     .student-info-table * {
+     border: none;
+     }
+  .student-info-table {
   width: 100%;
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  
 }
-.rc-results th {
-  padding: 9px 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: #fff;
-  background: var(--brand-deep);
+
+  
+.student-info-table th {
+//  background-color: #f9f9f9;
+  width: 20%;
 }
-.rc-results td {
+
+.student-info-table td {
+  width: 30%;
+  text-align: left;
+}
+
+     .student-info-table.std-name {
+    
+      border-top: 1px solid black;
+       border-top-radius: 25px;
+   }
+.std-name,  .std-name > th{
+    background: white;
+    color: black;
+    
+  }
+
+  .std-name>td {
+    border-bottom: 1px solid black;
+    background-color: white;
+    color:black;
+    font-weight: bolder;
+    text-align: center;
+        
+  }
+    
+
+
+
+  
+  .rfooter {
+     border-bottom: 1px solid black;
+  }
+  .powered {
+    postion: absolute;
+    bottom: 0px;
+    color: indianred;
+    text-align: right;
+    font-size: 12px;
+    right: 0;
+    font-style: italic;
+  }
+  *{
+    box-sizing: border-box;
+  }
+ table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  //box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+   
+}
+
+th,
+td {
+  border: 1px solid #ddd;
   padding: 6px;
   text-align: center;
-  border-bottom: 1px solid var(--line);
-}
-.rc-results th:first-child,
-.rc-results td:first-child { padding-left: 10px; text-align: left; }
-.rc-results th:last-child,
-.rc-results td:last-child { padding-right: 10px; text-align: left; }
-
-.rc-results td:first-child { font-weight: 600; letter-spacing: .01em; }
-.rc-results tbody tr:nth-child(even) { background: var(--wash); }
-.rc-results td:nth-last-child(3) { font-weight: 700; }                          /* total */
-.rc-results td:nth-last-child(2) { font-weight: 700; color: var(--brand-deep); } /* grade */
-.rc-results tbody tr:last-child td { border-bottom: 2px solid var(--brand-deep); }
-
-@media screen {
-  .rc-results tbody tr:hover { background: #e2f0f9; }
 }
 
-/* ---------- totals, comment, stamp ---------- */
-
-.rfooter {
-  position: relative;
-  min-height: 130px;
-  margin-top: 16px;
-  padding: 0 150px 10px 0;
-  border-bottom: 1px solid var(--line);
-  break-inside: avoid;
+  table td:first-child,
+table th:first-child {
+ 
 }
 
-.rc-stats { display: flex; gap: 12px; margin: 0 0 10px; }
-.rc-stats > div {
-  min-width: 124px;
-  padding: 7px 14px 8px;
-  background: var(--wash);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--brand);
+.vertical-header-table .thead th.subject {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  background: #004080;
+  color: white;
+  height: 150px;
+  vertical-align: center;
+  text-transform: uppercase;
+  text-align: left;
+  border: 1px solid grey;
 }
-.rc-stats dt { font-size: 12px; color: var(--muted); }
-.rc-stats dd {
-  margin: 0;
-  font: 700 28px/1.1 var(--display);
-  font-variant-numeric: lining-nums;
-  color: var(--brand-deep);
-}
-
-.rc-label { display: block; font-size: 12px; color: var(--muted); }
-
-/* handwritten principal's comment, in blue ink */
-.comment {
-  display: block;
-  font: 400 1.45rem/1.35 var(--hand);
-  color: var(--brand-deep);
-}
-
-/* The stamp keeps its natural shape: no border-radius, no cropping. */
-#stamp,
-.stamp {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  z-index: 2;
-  width: auto;
-  height: 104px;
-  max-width: 150px;
-  object-fit: contain;
-  border-radius: 0;
-  mix-blend-mode: multiply;
-}
-
-.powered {
-  margin: 8px 0 0;
-  text-align: right;
-  font-size: 11px;
-  font-style: italic;
-  color: indianred;
-}
-.powered strong { font-weight: 600; }
-
-/* kept from the original sheet */
-.n, .c { display: none; }
-
-/* ---------- small screens ---------- */
-
-@media (max-width: 640px) {
-  .select-container { flex-direction: column; }
-  .table-container { padding: 16px 12px; }
-  .rc-letterhead { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .rc-school h2 { font-size: 24px; }
-  .rc-contacts { justify-self: center; text-align: center; white-space: normal; }
-  .rc-info { grid-template-columns: 1fr 1fr; }
-  .rc-info .std-name,
-  .rc-info .f:last-child { grid-column: 1 / -1; }
-  .rc-results { font-size: 12px; }
-  .rc-results th { padding: 7px 3px; font-size: 11px; }
-  .rc-results td { padding: 5px 3px; }
-  .rc-results th:first-child,
-  .rc-results td:first-child { padding-left: 6px; }
-  .rc-results th:last-child,
-  .rc-results td:last-child { padding-right: 6px; }
-  .rc-stats { flex-wrap: wrap; }
-  .rfooter { padding-right: 0; padding-bottom: 120px; }
-}
-
-/* ---------- print: one A4 sheet per pupil ---------- */
-
-@page { size: A4; margin: 8mm; }
-
-@media print {
-  body { padding: 0; background: #fff; }
-  .no-print { display: none !important; }
-
-  .table-container {
-    max-width: none;
-    margin: 0;
-    padding: 8mm 9mm 6mm;
-    overflow: visible;
-    box-shadow: none;
-    break-after: page;
+  #gtotal, #position {
+    writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  
+  height: 150px;
+  vertical-align: center;
+    text-transform: uppercase;
+  text-align: left;
   }
-  .table-container:last-child { break-after: auto; }
 
-  .logo { width: 80px; height: 80px; }
-  .rc-school h2 { font-size: 24px; }
-  .rc-rules { margin: 8px 0 10px; }
-  .rc-title { margin-bottom: 10px; }
-
-  .rc-results { font-size: 12.5px; }
-  .rc-results th { padding: 7px 6px; }
-  .rc-results td { padding: 3px 6px; }
-  .rc-results td:first-child { padding-left: 10px; }
-  .rc-results td:last-child { padding-right: 10px; }
-  .rc-results tr { break-inside: avoid; }
-  .rc-results thead { display: table-header-group; }
-
-  .rfooter { margin-top: 12px; }
+ tbody tr:nth-child(even) {
+//  background-color: #f9f9f9;
 }
+
+ tbody tr:hover {
+  background-color: #eef;
+   color: black;
+}
+
+  body {
+    //  background-color: #121212;
+  //    color: #ffffff;
+      font-family: Arial, sans-serif;
+      padding: 10px;
+    }
+  select {
+ //   background-color: #121212;
+   //   color: #ffffff;
+      font-family: Arial, sans-serif;
+  }
+  
+  
+      button {
+      padding: 6px 12px;
+      background-color: #333;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #555;
+    }
+
+    table {
+      width: fit-content;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td{
+      padding: 2px;
+      border: 1px solid #007dbb;
+      text-align: center;
+    }
+ h1, .save-container {
+ //   display: inline-block;
+text-align: center;
+    
+  }
+ 
+ 
+   .select-container, .table-container {
+    text-align: center;
+    margin: auto;
+    padding: 3px;
+    //border: 1px solid white;
+    width: 100%;
+    overflow-x: auto;
+     position: relative;
+  }
+ 
+ 
+ select {
+  //  background-color: #121212;
+ //     color: #ffffff;
+      font-family: Arial, sans-serif;
+   //   border: none;
+    font-size: 24px;
+    text-align: center;
+    width: 100%;
+    display: inline-block;
+  }
+    
+  hr {
+    border: 0;
+    height: 4px;
+    background-image: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(200, 200, 200, 0.75), rgba(0, 0, 0, 0));
+}
+
+
+.logo {
+   // border-radius: 50%;
+    height: 100px;
+    width:100px;
+  position: relative;
+   
+    z-index: 100;
+    
+  }
+  
+    #stamp {
+    //border-radius: 50%;
+    height: 100px;
+    width: 100px;
+  position: absolute;
+   bottom: 10px;
+   right:100px;
+    z-index: 100;
+    
+    
+  }
+  #logo-container {
+   // height: 120px;
+ //   width: 100%;
+   // border-bottom: 1px solid black;
+    position: relative;
+  }
+  
+  #top-hl, #bottom-hl {
+    border: 8px solid #007dbb;
+    position: absolute;
+    width: calc(100%);
+    left: 0;
+    bottom: 40px;
+    z-index: 1;
+    height: 0;
+  }
+  #p{
+    position: absolute;
+    bottom: 60px;
+    right: 30px;
+    text-align: left;
+    font-size: 10px;
+    
+  }
+  
+  #bottom-hl {
+ 
+    position: absolute;
+    width: calc(100% );
+    left: 0;
+    bottom: 20px;
+  }
+  
+  tr:nth-child(1) {
+   // padding: 0.7rem;
+     // background-color: #007dbb;
+    //  color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 1rem;
+  }
+.table-container {
+  border: 2px solid #007dbb;
+}
+  @media print {
+    hr {
+      page-break-after: always;
+    }
+    .no-print {
+      display: none;
+    }
+   table, .table-container, .table-container > *{
+      margin: auto;
+    }
+    
+    .table-container > * {
+    //  color: black;
+      //text-transform: uppercase;
+    }
+
+    .logo {
+      border-radius: 0%;
+    }
+     
+    .stamp {
+    
+  
+      
+    
+    
+  }
+
+    
+    
+    table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+table th, table td {
+  padding: 2px;
+  text-align: left;
+  
+//border: 1px solid #ccc;
+}
+
+table tr:nth-child(even) {
+  //background-color: #f2f2f2;
+}
+
+table tr:nth-child(odd) {
+ // background-color: #ffffff;
+}
+    table td {
+  white-space: nowrap;
+      word-break: keep-all;
+    }
+
+  }
+
+  .n, .c {
+    display: none;
+  }
